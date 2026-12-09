@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>향기 출력 힌트 브리지</title>
+<style>
+:root {
+--bg-sleep: #090a0c;
+--bg-active: #12151a;
+--card-bg: #1b2028;
+--text-main: #f1f3f5;
+--text-sub: #909296;
+--glow-color: #4dabf7;
+}
+
+* {
+box-sizing: border-box;
+user-select: none;
+-webkit-user-select: none;
+-webkit-touch-callout: none;
+}
+
+html, body {
+margin: 0;
+padding: 0;
+width: 100%;
+height: 100%;
+min-height: 100dvh;
+overflow: hidden;
+background-color: var(--bg-active);
+color: var(--text-main);
+font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+transition: background-color 0.25s ease, box-shadow 0.2s ease;
+}
+
+body.sleep-mode {
+background-color: var(--bg-sleep);
+}
+
+body.sleep-mode .active-ui {
+display: none !important;
+}
+
+#sleepScreen {
+display: none;
+width: 100%;
+height: 100dvh;
+align-items: center;
+justify-content: center;
+flex-direction: column;
+cursor: pointer;
+}
+
+body.sleep-mode #sleepScreen {
+display: flex;
+}
+
+.sleep-dot {
+width: 10px;
+height: 10px;
+border-radius: 50%;
+background-color: #2c2e33;
+}
+
+body.cue-active {
+box-shadow: inset 0 0 0 12px var(--glow-color);
+}
+
+body.locked .slot-card {
+opacity: 0.4;
+pointer-events: none;
+}
+
+body.locked .slot-card.triggered {
+opacity: 1;
+border-color: var(--glow-color);
+transform: scale(1.02);
+}
+
+.active-ui {
+width: 100%;
+height: 100dvh;
+display: flex;
+flex-direction: column;
+}
+
+header {
+height: 46px;
+min-height: 46px;
+padding: 0 14px;
+background: #16191f;
+border-bottom: 1px solid #252a34;
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-size: 0.85rem;
+color: var(--text-sub);
+}
+
+.header-actions {
+display: flex;
+gap: 8px;
+}
+
+.top-btn {
+background: #222730;
+color: #dee2e6;
+border: 1px solid #343a46;
+border-radius: 6px;
+padding: 4px 10px;
+font-size: 0.8rem;
+cursor: pointer;
+}
+
+#grid {
+width: 100%;
+height: calc(100dvh - 46px);
+padding: 14px;
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+grid-template-rows: repeat(2, 1fr);
+gap: 14px;
+}
+
+.slot-card {
+background: var(--card-bg);
+border: 3px solid #2c3340;
+border-radius: 20px;
+padding: 12px;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+position: relative;
+cursor: pointer;
+min-height: 0;
+transition: transform 0.12s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.hint-badge {
+position: absolute;
+top: 10px;
+right: 12px;
+background: rgba(255, 255, 255, 0.08);
+color: #adb5bd;
+font-size: 0.78rem;
+padding: 3px 8px;
+border-radius: 999px;
+}
+
+.visual-box {
+width: 62%;
+height: 58%;
+display: flex;
+align-items: center;
+justify-content: center;
+margin-bottom: 10px;
+overflow: hidden;
+border-radius: 14px;
+}
+
+.visual-box img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+border-radius: 14px;
+}
+
+.emoji-box {
+font-size: clamp(3rem, 9vw, 6.5rem);
+line-height: 1;
+}
+
+.label-box {
+font-size: clamp(1.2rem, 3.5vw, 2.2rem);
+font-weight: 800;
+text-align: center;
+}
+
+#cueBanner {
+position: fixed;
+bottom: 22px;
+left: 50%;
+transform: translateX(-50%);
+background: rgba(24, 100, 171, 0.96);
+color: #ffffff;
+padding: 10px 22px;
+border-radius: 999px;
+font-size: 1rem;
+font-weight: 700;
+opacity: 0;
+pointer-events: none;
+transition: opacity 0.2s ease;
+z-index: 40;
+white-space: nowrap;
+}
+
+#cueBanner.visible {
+opacity: 1;
+}
+
+#setupModal {
+display: none;
+position: fixed;
+inset: 0;
+background: rgba(0, 0, 0, 0.86);
+z-index: 100;
+padding: 18px;
+overflow-y: auto;
+}
+
+.modal-box {
+max-width: 680px;
+margin: 0 auto;
+background: #1b2028;
+border: 1px solid #2e3542;
+border-radius: 14px;
+padding: 18px;
+}
+
+.modal-head {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding-bottom: 10px;
+margin-bottom: 12px;
+border-bottom: 1px solid #2b313d;
+}
+
+.slot-editor {
+background: #12151a;
+border: 1px solid #272d38;
+border-radius: 10px;
+padding: 12px;
+margin-bottom: 10px;
+display: flex;
+flex-direction: column;
+gap: 8px;
+}
+
+.row {
+display: flex;
+gap: 8px;
+flex-wrap: wrap;
+align-items: center;
+}
+
+input[type="text"] {
+flex: 1;
+min-width: 140px;
+background: #222730;
+color: #fff;
+border: 1px solid #383f4d;
+border-radius: 8px;
+padding: 8px 10px;
+font-size: 0.92rem;
+}
+
+.btn {
+border: none;
+border-radius: 8px;
+padding: 7px 12px;
+font-size: 0.82rem;
+font-weight: 600;
+cursor: pointer;
+}
+
+.btn-blue { background: #1c7ed6; color: #fff; }
+.btn-gray { background: #343a46; color: #e9ecef; }
+.btn-red { background: #e03131; color: #fff; }
+.btn-red.rec { animation: blink 1s infinite; }
+
+@keyframes blink {
+0%, 100% { opacity: 1; }
+50% { opacity: 0.45; }
+}
+</style>
+</head>
+<body>
+
+<div id="sleepScreen" title="한 번 누르면 카드 화면이 열립니다">
+<div class="sleep-dot"></div>
+</div>
+
+<div class="active-ui">
+<header>
+<span>주간 4슬롯 힌트 브리지</span>
+<div class="header-actions">
+<button class="top-btn" id="sleepNowBtn">화면 끄기</button>
+<button class="top-btn" id="openSetupBtn" title="1.5초 길게 누르세요">🔒 주간 설정 (1.5초 꾹)</button>
+</div>
+</header>
+
+<main id="grid"></main>
+</div>
+
+<div id="cueBanner">👀 눈맞춤하고 소리 내어 따라 말해 보세요</div>
+
+<div id="setupModal">
+<div class="modal-box">
+<div class="modal-head">
+<h3 style="margin:0;">이번 주 목표 슬롯 교체 (최대 4개)</h3>
+<button class="btn btn-gray" id="closeSetupBtn">닫기</button>
+</div>
+<p style="font-size:0.82rem; color:#adb5bd; margin-top:0;">
+* 언어치료 주간 목표에 맞춰 사진과 아빠 음성을 덮어쓰세요.<br>
+* 힌트 횟수는 참고용입니다. 스스로 발화하기 시작하면 '횟수 초기화'로 다음 목표 자리에 넘기세요.
+</p>
+<div id="editorList"></div>
+<div class="row" style="justify-content: space-between; margin-top: 14px;">
+<button class="btn btn-gray" id="resetAllBtn">기본값 초기화</button>
+<button class="btn btn-blue" id="saveSetupBtn">저장 후 적용</button>
+</div>
+</div>
+</div>
+
+<script>
+const STORAGE_KEY = "hyanggi_hint_bridge_v1";
+
+const DEFAULT_SLOTS = [
+{ id: 1, label: "물", speak: "물", emoji: "💧", color: "#339af0", image: null, audio: null, hintCount: 0 },
+{ id: 2, label: "더 줘", speak: "더 줘", emoji: "➕", color: "#51cf66", image: null, audio: null, hintCount: 0 },
+{ id: 3, label: "열어 줘", speak: "열어 줘", emoji: "🔓", color: "#fcc419", image: null, audio: null, hintCount: 0 },
+{ id: 4, label: "그만 / 싫어", speak: "그만, 싫어", emoji: "✋", color: "#ff6b6b", image: null, audio: null, hintCount: 0 }
+ ];
+
+let slots = loadSlots();
+let isLocked = false;
+let cueTimer = null;
+
+const grid = document.getElementById("grid");
+const cueBanner = document.getElementById("cueBanner");
+const sleepScreen = document.getElementById("sleepScreen");
+const sleepNowBtn = document.getElementById("sleepNowBtn");
+
+function loadSlots() {
+try {
+const raw = localStorage.getItem(STORAGE_KEY);
+if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+const parsed = JSON.parse(raw);
+return Array.isArray(parsed) && parsed.length === 4 ? parsed : JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+} catch {
+return JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+}
+}
+
+function saveSlots() {
+localStorage.setItem(STORAGE_KEY, JSON.stringify(slots));
+}
+
+function enterSleepMode() {
+clearTimeout(cueTimer);
+isLocked = false;
+document.body.classList.remove("locked", "cue-active");
+cueBanner.classList.remove("visible");
+document.body.classList.add("sleep-mode");
+}
+
+function exitSleepMode() {
+document.body.classList.remove("sleep-mode");
+}
+
+sleepScreen.addEventListener("click", exitSleepMode);
+sleepNowBtn.addEventListener("click", enterSleepMode);
+
+function renderGrid() {
+grid.innerHTML = "";
+slots.forEach((slot, idx) => {
+const card = document.createElement("div");
+card.className = "slot-card";
+card.style.borderColor = slot.color;
+
+const visual = slot.image
+? <div class="visual-box"&gt;&lt;img src="${slot.image}" alt="${slot.label}" /&gt;&lt;/div>
+: <div class="visual-box"&gt;&lt;div class="emoji-box"&gt;${slot.emoji}</div></div>`;
+
+card.innerHTML = &lt;span class="hint-badge"&gt;힌트${slot.hintCount}회</span>
+{slot.label}</div>
+`;
+
+card.addEventListener("click", () => onSlotTap(idx, card));
+grid.appendChild(card);
+});
+}
+
+function onSlotTap(idx, cardEl) {
+if (isLocked) return;
+isLocked = true;
+
+const target = slots[idx];
+target.hintCount += 1;
+saveSlots();
+renderGrid();
+
+const activeCard = grid.children[idx];
+document.body.classList.add("locked", "cue-active");
+if (activeCard) activeCard.classList.add("triggered");
+
+cueBanner.textContent = 👀 눈맞춤 후 따라 말하기: "${target.speak}"`;
+cueBanner.classList.add("visible");
+
+playHintSound(target);
+
+clearTimeout(cueTimer);
+cueTimer = setTimeout(() => {
+if (activeCard) activeCard.classList.remove("triggered");
+enterSleepMode();
+}, 2100);
+}
+
+function playHintSound(slot) {
+if (slot.audio) {
+const audio = new Audio(slot.audio);
+audio.play().catch(() => speakFallback(slot.speak));
+} else {
+speakFallback(slot.speak);
+}
+}
+
+function speakFallback(text) {
+if (!("speechSynthesis" in window)) return;
+window.speechSynthesis.cancel();
+const msg = new SpeechSynthesisUtterance(text);
+msg.lang = "ko-KR";
+msg.rate = 0.9;
+window.speechSynthesis.speak(msg);
+}
+
+const openSetupBtn = document.getElementById("openSetupBtn");
+const setupModal = document.getElementById("setupModal");
+let holdTimer = null;
+
+const beginHold = () => {
+holdTimer = setTimeout(() => openSetup(), 1500);
+};
+const cancelHold = () => {
+clearTimeout(holdTimer);
+};
+
+openSetupBtn.addEventListener("mousedown", beginHold);
+openSetupBtn.addEventListener("touchstart", beginHold);
+openSetupBtn.addEventListener("mouseup", cancelHold);
+openSetupBtn.addEventListener("mouseleave", cancelHold);
+openSetupBtn.addEventListener("touchend", cancelHold);
+
+function openSetup() {
+const editorList = document.getElementById("editorList");
+editorList.innerHTML = "";
+
+slots.forEach((slot, idx) => {
+const box = document.createElement("div");
+box.className = "slot-editor";
+box.innerHTML = &lt;div class="row"&gt; &lt;strong&gt;슬롯${idx + 1}</strong>
+<input type="text" id="inLabel-{slot.label}" placeholder="카드 글자" />
+<input type="text" id="inSpeak-{slot.speak}" placeholder="출력 음성 문장" />
+<button class="btn btn-gray" onclick="resetSlotCount({slot.hintCount})</button>
+</div>
+<div class="row">
+<label class="btn btn-gray">
+📷 사진 찍기/선택
+<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="onImageChange(event, {idx}" onclick="onRecordVoice({idx}" style="font-size:0.8rem; color:#69db7c;">
+${slot.audio ? "맞춤 음성 저장됨" : "기본 TTS"} &lt;/span&gt; &lt;/div&gt;;
+editorList.appendChild(box);
+});
+
+setupModal.style.display = "block";
+}
+
+window.resetSlotCount = function (idx) {
+slots[idx].hintCount = 0;
+saveSlots();
+openSetup();
+};
+
+window.onImageChange = function (event, idx) {
+const file = event.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = function (ev) {
+const img = new Image();
+img.onload = function () {
+const canvas = document.createElement("canvas");
+const maxDim = 420;
+let w = img.width;
+let h = img.height;
+if (w > h && w > maxDim) {
+h *= maxDim / w;
+w = maxDim;
+} else if (h > maxDim) {
+w *= maxDim / h;
+h = maxDim;
+}
+canvas.width = w;
+canvas.height = h;
+canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+slots[idx].image = canvas.toDataURL("image/jpeg", 0.82);
+alert("사진이 반영되었습니다. 아래 '저장 후 적용'을 눌러주세요.");
+};
+img.src = ev.target.result;
+};
+reader.readAsDataURL(file);
+};
+
+window.onRecordVoice = async function (idx) {
+const btn = document.getElementById(recButton-${idx}); const stateEl = document.getElementById(recState-${idx});
+try {
+const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+const recorder = new MediaRecorder(stream);
+const chunks = [];
+
+btn.classList.add("rec");
+btn.textContent = "🔴 녹음 중...";
+
+recorder.ondataavailable = (e) => chunks.push(e.data);
+recorder.onstop = () => {
+const blob = new Blob(chunks, { type: "audio/webm" });
+const reader = new FileReader();
+reader.onloadend = () => {
+slots[idx].audio = reader.result;
+btn.classList.remove("rec");
+btn.textContent = "🎙️ 아빠 음성 녹음 (2.5초)";
+stateEl.textContent = "맞춤 음성 저장됨";
+};
+reader.readAsDataURL(blob);
+stream.getTracks().forEach((t) => t.stop());
+};
+
+recorder.start();
+setTimeout(() => {
+if (recorder.state === "recording") recorder.stop();
+}, 2500);
+} catch {
+alert("마이크 권한이 필요합니다. 브라우저 설정에서 마이크를 허용해 주세요.");
+}
+};
+
+document.getElementById("saveSetupBtn").addEventListener("click", () => {
+slots.forEach((slot, idx) => {
+const lbl = document.getElementById(inLabel-${idx}).value.trim(); const spk = document.getElementById(inSpeak-${idx}`).value.trim();
+if (lbl) slot.label = lbl;
+if (spk) slot.speak = spk;
+});
+saveSlots();
+renderGrid();
+setupModal.style.display = "none";
+});
+
+document.getElementById("closeSetupBtn").addEventListener("click", () => {
+setupModal.style.display = "none";
+});
+
+document.getElementById("resetAllBtn").addEventListener("click", () => {
+if (confirm("슬롯 사진, 녹음, 힌트 횟수를 모두 초기화할까요?")) {
+localStorage.removeItem(STORAGE_KEY);
+slots = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+renderGrid();
+setupModal.style.display = "none";
+}
+});
+
+renderGrid();
+</script>
+</body>
+</html>
