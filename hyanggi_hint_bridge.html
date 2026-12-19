@@ -318,6 +318,10 @@ cursor: pointer;
 <script>
 const STORAGE_KEY = "hyanggi_hint_bridge_v1";
 
+function escapeHtml(str) {
+return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 const DEFAULT_SLOTS = [
 { id: 1, label: "물", speak: "물", emoji: "💧", color: "#339af0", image: null, audio: null, hintCount: 0 },
 { id: 2, label: "더 줘", speak: "더 줘", emoji: "➕", color: "#51cf66", image: null, audio: null, hintCount: 0 },
@@ -372,11 +376,12 @@ card.className = "slot-card";
 card.style.borderColor = slot.color;
 
 const visual = slot.image
-? <div class="visual-box"&gt;&lt;img src="${slot.image}" alt="${slot.label}" /&gt;&lt;/div>
-: <div class="visual-box"&gt;&lt;div class="emoji-box"&gt;${slot.emoji}</div></div>`;
+? `<div class="visual-box"><img src="${slot.image}" alt="${slot.label}" /></div>`
+: `<div class="visual-box"><div class="emoji-box">${slot.emoji}</div></div>`;
 
-card.innerHTML = &lt;span class="hint-badge"&gt;힌트${slot.hintCount}회</span>
-{slot.label}</div>
+card.innerHTML = `<span class="hint-badge">힌트${slot.hintCount}회</span>
+${visual}
+<div class="label-box">${slot.label}</div>
 `;
 
 card.addEventListener("click", () => onSlotTap(idx, card));
@@ -397,7 +402,7 @@ const activeCard = grid.children[idx];
 document.body.classList.add("locked", "cue-active");
 if (activeCard) activeCard.classList.add("triggered");
 
-cueBanner.textContent = 👀 눈맞춤 후 따라 말하기: "${target.speak}"`;
+cueBanner.textContent = `👀 눈맞춤 후 따라 말하기: "${target.speak}"`;
 cueBanner.classList.add("visible");
 
 playHintSound(target);
@@ -451,16 +456,20 @@ editorList.innerHTML = "";
 slots.forEach((slot, idx) => {
 const box = document.createElement("div");
 box.className = "slot-editor";
-box.innerHTML = &lt;div class="row"&gt; &lt;strong&gt;슬롯${idx + 1}</strong>
-<input type="text" id="inLabel-{slot.label}" placeholder="카드 글자" />
-<input type="text" id="inSpeak-{slot.speak}" placeholder="출력 음성 문장" />
-<button class="btn btn-gray" onclick="resetSlotCount({slot.hintCount})</button>
+box.innerHTML = `<div class="row">
+<strong>슬롯${idx + 1}</strong>
+<input type="text" id="inLabel-${idx}" placeholder="카드 글자" value="${escapeHtml(slot.label)}" />
+<input type="text" id="inSpeak-${idx}" placeholder="출력 음성 문장" value="${escapeHtml(slot.speak)}" />
+<button type="button" class="btn btn-gray" onclick="resetSlotCount(${idx})">횟수 초기화 (${slot.hintCount}회)</button>
 </div>
 <div class="row">
 <label class="btn btn-gray">
 📷 사진 찍기/선택
-<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="onImageChange(event, {idx}" onclick="onRecordVoice({idx}" style="font-size:0.8rem; color:#69db7c;">
-${slot.audio ? "맞춤 음성 저장됨" : "기본 TTS"} &lt;/span&gt; &lt;/div&gt;;
+<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="onImageChange(event, ${idx})" />
+</label>
+<button type="button" class="btn btn-red" id="recButton-${idx}" onclick="onRecordVoice(${idx})">🎙️ 아빠 음성 녹음 (2.5초)</button>
+<span id="recState-${idx}" style="font-size:0.8rem; color:#69db7c;">${slot.audio ? "맞춤 음성 저장됨" : "기본 TTS"}</span>
+</div>`;
 editorList.appendChild(box);
 });
 
@@ -503,7 +512,8 @@ reader.readAsDataURL(file);
 };
 
 window.onRecordVoice = async function (idx) {
-const btn = document.getElementById(recButton-${idx}); const stateEl = document.getElementById(recState-${idx});
+const btn = document.getElementById(`recButton-${idx}`);
+const stateEl = document.getElementById(`recState-${idx}`);
 try {
 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
 const recorder = new MediaRecorder(stream);
@@ -537,7 +547,8 @@ alert("마이크 권한이 필요합니다. 브라우저 설정에서 마이크�
 
 document.getElementById("saveSetupBtn").addEventListener("click", () => {
 slots.forEach((slot, idx) => {
-const lbl = document.getElementById(inLabel-${idx}).value.trim(); const spk = document.getElementById(inSpeak-${idx}`).value.trim();
+const lbl = document.getElementById(`inLabel-${idx}`).value.trim();
+const spk = document.getElementById(`inSpeak-${idx}`).value.trim();
 if (lbl) slot.label = lbl;
 if (spk) slot.speak = spk;
 });
