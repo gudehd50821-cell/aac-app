@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>평택 고덕 2D 실시간 교통 관제</title>
+  <style>
+    [hidden] { display: none !important; }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #0b1120; font-family: sans-serif; }
+    #map { width: 100%; height: 100%; }
+    #hud {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
+      background: rgba(15, 23, 42, 0.88); color: #f8fafc; padding: 12px 14px;
+      border-radius: 10px; border: 1px solid #334155; font-size: 13px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    #hud .hud-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      background: #2563eb; color: #fff; border: none; padding: 8px 12px;
+      border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px;
+    }
+    .btn.ghost { background: transparent; color: #cbd5e1; border: 1px solid #475569; }
+    .btn:hover { filter: brightness(1.1); }
+
+    /* 지도 대체 안내 (키가 없거나 로드에 실패했을 때) */
+    #map-fallback {
+      position: fixed; top: 84px; left: 12px; right: 12px; bottom: 12px; z-index: 5;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      text-align: center; padding: 20px; box-sizing: border-box;
+      background: rgba(15, 23, 42, 0.72); color: #e2e8f0; font-size: 14px; line-height: 1.6;
+      border: 1px dashed #334155; border-radius: 10px;
+    }
+
+    /* 🔑 API 키 설정 패널 */
+    .panel-backdrop {
+      position: fixed; inset: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(2, 6, 23, 0.72); padding: 16px; box-sizing: border-box;
+    }
+    .panel {
+      width: 100%; max-width: 440px; max-height: 90vh; overflow: auto; box-sizing: border-box;
+      background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 12px;
+      padding: 18px 16px; font-size: 13px; line-height: 1.5;
+    }
+    .panel h2 { margin: 0 0 6px; font-size: 16px; }
+    .panel label { display: block; margin: 14px 0 4px; font-weight: bold; color: #e2e8f0; }
+    .panel input[type="text"], .panel input[type="password"] {
+      width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 6px;
+      border: 1px solid #475569; background: #1e293b; color: #f8fafc; font-size: 13px;
+    }
+    .panel .hint { margin: 0; color: #94a3b8; font-size: 12px; }
+    .panel .sub { margin: 4px 0 0; color: #94a3b8; font-size: 11.5px; }
+    .panel code { background: #1e293b; padding: 1px 4px; border-radius: 4px; font-size: 11px; word-break: break-all; }
+    .panel-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+    #setup-msg { margin-top: 10px; color: #fbbf24; min-height: 1em; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div>
+      <strong>평택캠퍼스 서측 관제</strong><br>
+      <span id="status">실시간 교통 레이어 활성화됨</span>
+    </div>
+    <div class="hud-btns">
+      <button class="btn" onclick="fetchITSData()">ITS 속도 갱신</button>
+      <button class="btn ghost" onclick="openSetup()">🔑 API 키</button>
+    </div>
+  </div>
+
+  <div id="map"></div>
+  <div id="map-fallback">
+    <div id="fallback-text">지도를 표시하려면 카카오 JavaScript 키가 필요합니다.</div>
+    <button class="btn" onclick="openSetup()">🔑 API 키 입력</button>
+  </div>
+
+  <!-- 🔑 API 키 설정 패널: 키는 이 브라우저(localStorage)에만 저장됩니다 -->
+  <div id="setup" class="panel-backdrop" hidden>
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <h2 id="setup-title">🔑 API 키 설정</h2>
+      <p class="hint">입력한 키는 이 브라우저(localStorage)에만 저장되며 서버로 보내지 않습니다.</p>
+
+      <label for="kakaoKey">카카오 JavaScript 키</label>
+      <input id="kakaoKey" type="text" autocomplete="off" spellcheck="false" placeholder="카카오 디벨로퍼스 &gt; 내 애플리케이션 &gt; JavaScript 키">
+      <p class="sub">카카오 디벨로퍼스에 웹 도메인 <code>https://gudehd50821-cell.github.io</code> 를 등록해야 지도가 뜹니다.</p>
+
+      <label for="itsKey">국토부 ITS API 키</label>
+      <input id="itsKey" type="password" autocomplete="off" spellcheck="false" placeholder="openapi.its.go.kr 인증키">
+      <p class="sub">없으면 지도만 먼저 표시되고, 입력 후 2분마다 속도가 자동 갱신됩니다.</p>
+
+      <div class="panel-actions">
+        <button class="btn" id="saveKeys" type="button" onclick="saveKeys()">저장하고 지도 불러오기</button>
+        <button class="btn ghost" type="button" onclick="clearKeys()">키 삭제</button>
+        <button class="btn ghost" type="button" onclick="closeSetup()">닫기</button>
+      </div>
+      <p id="setup-msg"></p>
+    </div>
+  </div>
+
+  <noscript>이 페이지는 JavaScript가 필요합니다.</noscript>
+
+  <script>
+    // ── 저장소/상수 ──────────────────────────────────────────────
+    const LS_KAKAO = 'pt-traffic.kakaoJsKey';
+    const LS_ITS = 'pt-traffic.itsApiKey';
+    const KAKAO_PLACEHOLDER = '여기에_카카오_JS키';
+    const ITS_PLACEHOLDER = '여기에_ITS_API키';
+
+    let kakaoLoadedFor = null;
+
+    function cleanKey(v) {
+      const s = (v || '').trim();
+      if (!s || s === KAKAO_PLACEHOLDER || s === ITS_PLACEHOLDER) return '';
+      return s;
+    }
+    function getKakaoKey() { return cleanKey(localStorage.getItem(LS_KAKAO)); }
+    function getItsKey() { return cleanKey(localStorage.getItem(LS_ITS)); }
+    function setStatus(msg) { document.getElementById('status').innerText = msg; }
+
+    // ── 안내 화면 / 설정 패널 ────────────────────────────────────
+    function showFallback(msg) {
+      document.getElementById('fallback-text').innerText = msg;
+      document.getElementById('map-fallback').hidden = false;
+    }
+    function hideFallback() {
+      document.getElementById('map-fallback').hidden = true;
+    }
+    function openSetup() {
+      const s = document.getElementById('setup');
+      s.hidden = false;
+      const kEl = document.getElementById('kakaoKey');
+      if (!kEl.value && getKakaoKey()) kEl.value = getKakaoKey();
+      const iEl = document.getElementById('itsKey');
+      if (!iEl.value && getItsKey()) iEl.value = getItsKey();
+      document.getElementById('setup-msg').innerText = '';
+      kEl.focus();
+    }
+    function closeSetup() {
+      document.getElementById('setup').hidden = true;
+    }
+    function setupMsg(msg) {
+      document.getElementById('setup-msg').innerText = msg;
+    }
+    function saveKeys() {
+      const kk = cleanKey(document.getElementById('kakaoKey').value);
+      const ik = cleanKey(document.getElementById('itsKey').value);
+      if (!kk) { setupMsg('카카오 JavaScript 키를 입력해 주세요.'); return; }
+      localStorage.setItem(LS_KAKAO, kk);
+      if (ik) localStorage.setItem(LS_ITS, ik); else localStorage.removeItem(LS_ITS);
+      closeSetup();
+      if (kk !== kakaoLoadedFor) {
+        loadKakaoMap(kk);
+      } else if (!mapReady) {
+        loadKakaoMap(kk);
+      }
+      if (ik) fetchITSData();
+      else if (mapReady) setStatus('실시간 교통 레이어 활성화됨 (ITS 속도는 🔑 ITS 키 입력 후 표시)');
+    }
+    function clearKeys() {
+      localStorage.removeItem(LS_KAKAO);
+      localStorage.removeItem(LS_ITS);
+      document.getElementById('kakaoKey').value = '';
+      document.getElementById('itsKey').value = '';
+      kakaoLoadedFor = null;
+      setupMsg('저장된 키를 삭제했습니다.');
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeSetup();
+    });
+
+    // ── 카카오맵 SDK 동적 로드 ───────────────────────────────────
+    let mapReady = false;
+
+    function loadKakaoMap(key) {
+      if (!key) {
+        showFallback('카카오 JavaScript 키를 입력하면 지도가 표시됩니다.');
+        setStatus('카카오 JavaScript 키를 입력해 주세요');
+        return;
+      }
+      kakaoLoadedFor = key;
+      mapReady = false;
+      setStatus('카카오 지도 불러오는 중...');
+      showFallback('카카오 지도 불러오는 중...');
+
+      const old = document.getElementById('kakao-sdk');
+      if (old) old.remove();
+
+      const s = document.createElement('script');
+      s.id = 'kakao-sdk';
+      s.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + encodeURIComponent(key) + '&autoload=false';
+      s.onload = function () {
+        if (typeof kakao === 'undefined' || !kakao.maps) {
+          mapLoadFailed(new Error('kakao.maps 를 사용할 수 없습니다 (키/도메인 오류 가능)'));
+          return;
+        }
+        try {
+          kakao.maps.load(function () {
+            try { initMap(); } catch (err) { mapLoadFailed(err); }
+          });
+        } catch (err) {
+          mapLoadFailed(err);
+        }
+      };
+      s.onerror = function () {
+        mapLoadFailed(new Error('카카오 SDK 스크립트 로드 실패'));
+      };
+      document.head.appendChild(s);
+    }
+
+    function mapLoadFailed(err) {
+      console.error(err);
+      kakaoLoadedFor = null;
+      mapReady = false;
+      showFallback('지도를 불러오지 못했습니다. 카카오 JavaScript 키와 등록 도메인(https://gudehd50821-cell.github.io)을 확인해 주세요.');
+      setStatus('카카오 지도 로드 실패 — 🔑 API 키를 확인해 주세요');
+    }
+
+    // 1. 위성 지도(SKYVIEW) 초기화 (평택캠퍼스 서측 간선도로 기준 좌표)
+    function initMap() {
+      document.getElementById('map').innerHTML = '';
+      const centerPos = new kakao.maps.LatLng(37.0225, 127.0585);
+      const map = new kakao.maps.Map(document.getElementById('map'), {
+        center: centerPos,
+        level: 4,
+        mapTypeId: kakao.maps.MapTypeId.HYBRID // 위성 + 도로명/건물명 표시
+      });
+
+      // 2. 카카오 실시간 교통정보 레이어 오버레이
+      map.addOverlayMapTypeId(kakao.maps.MapTypeId.TRAFFIC);
+
+      // 3. 내 근무지(N6) 핀 표시
+      new kakao.maps.Marker({
+        position: centerPos,
+        map: map,
+        title: '내 근무지 (N6)'
+      });
+
+      mapReady = true;
+      hideFallback();
+
+      if (getItsKey()) {
+        fetchITSData();
+      } else {
+        setStatus('실시간 교통 레이어 활성화됨 (ITS 속도는 🔑 ITS 키 입력 후 표시)');
+      }
+    }
+
+    // 4. 국토부 ITS 교통소통정보 호출 함수 (평택캠퍼스 반경 바운딩 박스)
+    async function fetchITSData() {
+      const apiKey = getItsKey();
+      if (!apiKey) {
+        if (mapReady) setStatus('실시간 교통 레이어 활성화됨 (ITS 속도는 🔑 ITS 키 입력 후 표시)');
+        else setStatus('국토부 ITS API 키를 🔑 설정에서 입력해 주세요');
+        return;
+      }
+      const url = `https://openapi.its.go.kr:9443/trafficInfo?apiKey=${encodeURIComponent(apiKey)}&type=all&drcType=all&minX=127.0400&maxX=127.0800&minY=37.0050&maxY=37.0400&getType=json`;
+
+      setStatus('ITS 데이터 조회 중...');
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const items = (data && data.body && data.body.items) || (data && data.response && data.response.body && data.response.body.items) || [];
+
+        if (items.length > 0) {
+          // 평균 속도 계산 예시
+          const speeds = items.map(function (cur) { return Number(cur.speed); })
+            .filter(function (n) { return Number.isFinite(n); });
+          if (speeds.length > 0) {
+            const avgSpeed = (speeds.reduce(function (acc, cur) { return acc + cur; }, 0) / speeds.length).toFixed(1);
+            setStatus(`ITS 연동 성공 | 인근 ${items.length}개 구간 평균 ${avgSpeed}km/h`);
+          } else {
+            setStatus(`ITS 연동 성공 | 인근 ${items.length}개 구간 (속도값 없음)`);
+          }
+        } else {
+          setStatus('조회된 구간 데이터 없음');
+        }
+      } catch (err) {
+        setStatus('CORS 차단 또는 키 오류 (콘솔 확인)');
+        console.error(err);
+      }
+    }
+
+    // 2분마다 자동 갱신
+    setInterval(fetchITSData, 120000);
+
+    // ── 시작 ────────────────────────────────────────────────────
+    (function boot() {
+      const k = getKakaoKey();
+      if (k) {
+        loadKakaoMap(k);
+      } else {
+        setStatus('카카오 JavaScript 키를 입력해 주세요');
+        showFallback('지도를 표시하려면 카카오 JavaScript 키가 필요합니다.');
+        openSetup();
+      }
+    })();
+  </script>
+</body>
+</html>
