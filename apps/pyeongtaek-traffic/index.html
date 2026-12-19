@@ -8,7 +8,7 @@
   <style>
     [hidden] { display: none !important; }
     body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #0b1120; font-family: sans-serif; }
-    #map { width: 100%; height: 100%; }
+    #map { width: 100%; height: 100%; position: relative; z-index: 0; }
     #hud {
       position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
       background: rgba(15, 23, 42, 0.88); color: #f8fafc; padding: 12px 14px;
@@ -21,7 +21,9 @@
       border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px;
     }
     .btn.ghost { background: transparent; color: #cbd5e1; border: 1px solid #475569; }
+    .btn.demo { background: #f59e0b; color: #0b1120; }
     .btn:hover { filter: brightness(1.1); }
+    #status.demo-on { color: #fbbf24; font-weight: 700; }
 
     /* 지도 대체 안내 (키가 없거나 로드에 실패했을 때) */
     #map-fallback {
@@ -30,6 +32,29 @@
       text-align: center; padding: 20px; box-sizing: border-box;
       background: rgba(15, 23, 42, 0.72); color: #e2e8f0; font-size: 14px; line-height: 1.6;
       border: 1px dashed #334155; border-radius: 10px;
+    }
+    .fallback-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .fallback-note { margin: 0; color: #94a3b8; font-size: 12px; }
+
+    /* 👀 예시 데모 표시 */
+    #demo-legend {
+      position: fixed; left: 12px; bottom: 12px; z-index: 8;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid #f59e0b; color: #e2e8f0;
+      border-radius: 10px; padding: 8px 10px; font-size: 11.5px; line-height: 1.4;
+      max-width: 260px;
+    }
+    #demo-legend strong { color: #fbbf24; display: block; font-size: 12px; }
+    #demo-legend .legend-items { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+    #demo-legend .legend-items span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    #demo-legend i { display: inline-block; width: 12px; height: 5px; border-radius: 3px; }
+    #demo-canvas-note {
+      position: fixed; top: 90px; right: 12px; z-index: 8;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid #475569; color: #fbbf24;
+      padding: 6px 9px; border-radius: 6px; font-size: 11.5px;
+    }
+    #demo-loading {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #cbd5e1; font-size: 13px;
     }
 
     /* 🔑 API 키 설정 패널 */
@@ -63,6 +88,7 @@
       <span id="status">실시간 교통 레이어 활성화됨</span>
     </div>
     <div class="hud-btns">
+      <button class="btn demo" onclick="startDemo()">👀 예시 보기 (데모)</button>
       <button class="btn" onclick="fetchITSData()">ITS 속도 갱신</button>
       <button class="btn ghost" onclick="openSetup()">🔑 API 키</button>
     </div>
@@ -71,8 +97,24 @@
   <div id="map"></div>
   <div id="map-fallback">
     <div id="fallback-text">지도를 표시하려면 카카오 JavaScript 키가 필요합니다.</div>
-    <button class="btn" onclick="openSetup()">🔑 API 키 입력</button>
+    <div class="fallback-btns">
+      <button class="btn demo" onclick="startDemo()">👀 예시 보기 (데모)</button>
+      <button class="btn" onclick="openSetup()">🔑 API 키 입력</button>
+    </div>
+    <p class="fallback-note">데모 모드는 API 키 없이 예시 지도와 샘플 교통 정보를 보여 줍니다.</p>
   </div>
+
+  <!-- 👀 예시 데모 안내 (데모 중에만 표시) -->
+  <div id="demo-legend" hidden>
+    <strong>👀 예시 데모</strong>
+    <span>실제 교통 데이터가 아닌 샘플 화면입니다.</span>
+    <div class="legend-items">
+      <span><i style="background:#22c55e"></i>원활 50+</span>
+      <span><i style="background:#f59e0b"></i>서행 25~49</span>
+      <span><i style="background:#ef4444"></i>정체 25 미만</span>
+    </div>
+  </div>
+  <div id="demo-canvas-note" hidden>간이 2D 도로망 (지도 CDN 미로드) · 예시 데모</div>
 
   <!-- 🔑 API 키 설정 패널: 키는 이 브라우저(localStorage)에만 저장됩니다 -->
   <div id="setup" class="panel-backdrop" hidden>
@@ -90,6 +132,7 @@
 
       <div class="panel-actions">
         <button class="btn" id="saveKeys" type="button" onclick="saveKeys()">저장하고 지도 불러오기</button>
+        <button class="btn demo" type="button" onclick="startDemo()">👀 예시 보기 (데모)</button>
         <button class="btn ghost" type="button" onclick="clearKeys()">키 삭제</button>
         <button class="btn ghost" type="button" onclick="closeSetup()">닫기</button>
       </div>
@@ -172,6 +215,7 @@
     let mapReady = false;
 
     function loadKakaoMap(key) {
+      exitDemo();
       if (!key) {
         showFallback('카카오 JavaScript 키를 입력하면 지도가 표시됩니다.');
         setStatus('카카오 JavaScript 키를 입력해 주세요');
@@ -247,6 +291,7 @@
 
     // 4. 국토부 ITS 교통소통정보 호출 함수 (평택캠퍼스 반경 바운딩 박스)
     async function fetchITSData() {
+      if (demoActive) { refreshDemoData(); return; }
       const apiKey = getItsKey();
       if (!apiKey) {
         if (mapReady) setStatus('실시간 교통 레이어 활성화됨 (ITS 속도는 🔑 ITS 키 입력 후 표시)');
@@ -278,6 +323,423 @@
         setStatus('CORS 차단 또는 키 오류 (콘솔 확인)');
         console.error(err);
       }
+    }
+
+    // ── 👀 예시 보기 (데모 모드) ─────────────────────────────────
+    // API 키 없이 OpenStreetMap(Leaflet CDN) 지도 + 샘플 교통선을 표시한다.
+    // Leaflet CDN 로드 실패 시 2D 도로망 캔버스로 대체한다.
+    const DEMO_CENTER = [37.0225, 127.0585];
+    // 평택 고덕 / 삼성전자 평택캠퍼스 서측 일대 예시 구간 (기준 속도 합 = 220.8 → 평균 36.8km/h)
+    const DEMO_SEGMENTS = [
+      { name: '삼성로 북측',     path: [[37.0335, 127.0485], [37.0270, 127.0530], [37.0205, 127.0575]], base: 58.2 },
+      { name: '고덕국제대로',    path: [[37.0330, 127.0715], [37.0270, 127.0650], [37.0210, 127.0585]], base: 51.7 },
+      { name: '평택화양로',      path: [[37.0230, 127.0420], [37.0230, 127.0515], [37.0230, 127.0610]], base: 41.3 },
+      { name: '고덕로',          path: [[37.0160, 127.0685], [37.0160, 127.0605], [37.0160, 127.0525]], base: 33.6 },
+      { name: '동삭로',          path: [[37.0390, 127.0555], [37.0345, 127.0560], [37.0280, 127.0575]], base: 21.4 },
+      { name: '서동대로 남측',   path: [[37.0085, 127.0410], [37.0125, 127.0490], [37.0170, 127.0570]], base: 14.6 }
+    ];
+
+    let demoActive = false;
+    let demoSpeeds = [];
+    let demoLeafletMap = null;
+    let demoLeafletGroup = null;
+    let demoCanvas = null;
+    let demoResizeHandler = null;
+    let leafletCssInjected = false;
+    let leafletWaiters = [];
+
+    function demoColor(speed) {
+      if (speed >= 50) return '#22c55e'; // 원활 (초록)
+      if (speed >= 25) return '#f59e0b'; // 서행 (주황)
+      return '#ef4444';                  // 정체 (빨강)
+    }
+    function demoGrade(speed) {
+      if (speed >= 50) return '원활';
+      if (speed >= 25) return '서행';
+      return '정체';
+    }
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function demoAverage() {
+      if (!demoSpeeds.length) return '0.0';
+      const sum = demoSpeeds.reduce(function (a, b) { return a + b; }, 0);
+      return (sum / demoSpeeds.length).toFixed(1);
+    }
+    function updateDemoStatus(withTime) {
+      const el = document.getElementById('status');
+      let msg = '[예시 데모] 실제 데이터가 아닌 샘플 화면 · 인근 ' + DEMO_SEGMENTS.length +
+        '개 구간 평균 ' + demoAverage() + 'km/h';
+      if (withTime) {
+        const d = new Date();
+        msg += ' · 샘플 갱신 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+      }
+      el.innerText = msg;
+      el.classList.add('demo-on');
+    }
+
+    function refreshDemoData() {
+      demoSpeeds = DEMO_SEGMENTS.map(function (seg) {
+        const factor = 0.82 + Math.random() * 0.36; // 기준값 ±18% 범위에서 샘플 변동
+        return Math.round(seg.base * factor * 10) / 10;
+      });
+      updateDemoStatus(true);
+      if (demoLeafletMap) drawLeafletDemo();
+      else if (demoCanvas) drawDemoCanvas();
+    }
+
+    function startDemo() {
+      closeSetup();
+      if (demoLeafletMap) {
+        try { demoLeafletMap.remove(); } catch (e) {}
+        demoLeafletMap = null;
+        demoLeafletGroup = null;
+      }
+      demoCanvas = null;
+      demoActive = true;
+      mapReady = false;
+      hideFallback();
+      document.getElementById('demo-legend').hidden = false;
+      document.getElementById('demo-canvas-note').hidden = true;
+      document.getElementById('status').classList.add('demo-on');
+      // 초기 샘플은 기준값 그대로 → 평균 36.8km/h
+      demoSpeeds = DEMO_SEGMENTS.map(function (seg) { return seg.base; });
+      updateDemoStatus(false);
+      renderDemoMap();
+    }
+
+    function exitDemo() {
+      demoActive = false;
+      demoSpeeds = [];
+      if (demoLeafletMap) {
+        try { demoLeafletMap.remove(); } catch (e) {}
+      }
+      demoLeafletMap = null;
+      demoLeafletGroup = null;
+      demoCanvas = null;
+      const box = document.getElementById('map');
+      if (box) box.innerHTML = '';
+      document.getElementById('demo-legend').hidden = true;
+      document.getElementById('demo-canvas-note').hidden = true;
+      document.getElementById('status').classList.remove('demo-on');
+    }
+
+    // ── Leaflet CDN 로드 ────────────────────────────────────────
+    function settleLeafletWaiters(err) {
+      const ws = leafletWaiters;
+      leafletWaiters = [];
+      ws.forEach(function (w) {
+        if (err) w.reject(err); else w.resolve();
+      });
+    }
+    function loadLeaflet() {
+      if (window.L && window.L.map) return Promise.resolve();
+      if (!leafletCssInjected) {
+        leafletCssInjected = true;
+        const link = document.createElement('link');
+        link.id = 'leaflet-css';
+        link.rel = 'stylesheet';
+        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        document.head.appendChild(link);
+      }
+      return new Promise(function (resolve, reject) {
+        leafletWaiters.push({ resolve: resolve, reject: reject });
+        if (document.getElementById('leaflet-js')) return;
+        const s = document.createElement('script');
+        s.id = 'leaflet-js';
+        s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+        s.onload = function () {
+          if (window.L && window.L.map) settleLeafletWaiters(null);
+          else settleLeafletWaiters(new Error('Leaflet 객체를 사용할 수 없습니다'));
+        };
+        s.onerror = function () {
+          settleLeafletWaiters(new Error('Leaflet CDN 스크립트 로드 실패'));
+        };
+        document.head.appendChild(s);
+      });
+    }
+
+    function renderDemoMap() {
+      if (!demoActive) return;
+      const box = document.getElementById('map');
+      document.getElementById('demo-canvas-note').hidden = true;
+      if (window.L && window.L.map) {
+        try { initLeafletDemo(); } catch (err) { console.error(err); initCanvasDemo(); }
+        return;
+      }
+      box.innerHTML = '<div id="demo-loading">예시 지도(OpenStreetMap) 불러오는 중...</div>';
+      let done = false;
+      const timer = setTimeout(function () {
+        if (done || !demoActive) return;
+        done = true;
+        console.warn('Leaflet 로드 시간 초과 — 캔버스 2D 도로망으로 대체');
+        initCanvasDemo();
+      }, 7000);
+      loadLeaflet().then(function () {
+        if (done || !demoActive) return;
+        done = true;
+        clearTimeout(timer);
+        try { initLeafletDemo(); } catch (err) { console.error(err); initCanvasDemo(); }
+      }).catch(function (err) {
+        if (done || !demoActive) return;
+        done = true;
+        clearTimeout(timer);
+        console.warn(err);
+        initCanvasDemo();
+      });
+    }
+
+    // ── 데모 지도 1: Leaflet + OpenStreetMap ────────────────────
+    function demoMarkerIcon(color, name, speed) {
+      return L.divIcon({
+        className: 'demo-marker',
+        html: '<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;white-space:nowrap;font-family:sans-serif;pointer-events:none;">' +
+          '<div style="background:rgba(15,23,42,.9);border:1.5px solid ' + color + ';border-radius:7px;padding:2px 6px;line-height:1.2;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.45);">' +
+            '<div style="font-size:9.5px;color:#cbd5e1;">' + name + '</div>' +
+            '<div style="font-size:11px;font-weight:700;color:' + color + ';">' + speed.toFixed(1) + 'km/h ' + demoGrade(speed) + '</div>' +
+          '</div>' +
+          '<div style="width:10px;height:10px;margin-top:-1px;border-radius:50%;background:' + color + ';border:2px solid #fff;box-sizing:border-box;"></div>' +
+        '</div>',
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+    }
+
+    function initLeafletDemo() {
+      if (!demoActive) return;
+      const box = document.getElementById('map');
+      if (demoLeafletMap) {
+        try { demoLeafletMap.remove(); } catch (e) {}
+        demoLeafletMap = null;
+        demoLeafletGroup = null;
+      }
+      demoCanvas = null;
+      document.getElementById('demo-canvas-note').hidden = true;
+      box.innerHTML = '';
+
+      demoLeafletMap = L.map(box, {
+        center: DEMO_CENTER,
+        zoom: 14,
+        zoomSnap: 0.5,
+        zoomDelta: 0.5,
+        minZoom: 11,
+        maxZoom: 18
+      });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · 👀 예시 데모'
+      }).addTo(demoLeafletMap);
+
+      const pts = DEMO_SEGMENTS.reduce(function (acc, seg) { return acc.concat(seg.path); }, [DEMO_CENTER]);
+      demoLeafletMap.fitBounds(L.latLngBounds(pts), {
+        paddingTopLeft: [24, 120],
+        paddingBottomRight: [24, 100],
+        maxZoom: 15
+      });
+      drawLeafletDemo();
+      setTimeout(function () {
+        if (demoActive && demoLeafletMap) demoLeafletMap.invalidateSize();
+      }, 100);
+    }
+
+    function drawLeafletDemo() {
+      if (!demoLeafletMap || !window.L) return;
+      if (demoLeafletGroup) demoLeafletGroup.remove();
+      demoLeafletGroup = L.layerGroup().addTo(demoLeafletMap);
+
+      DEMO_SEGMENTS.forEach(function (seg, i) {
+        const speed = demoSpeeds[i];
+        const color = demoColor(speed);
+        // 도로 테두리(흰색) + 교통 색상 라인
+        L.polyline(seg.path, { color: '#ffffff', weight: 10, opacity: 0.85, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(demoLeafletGroup);
+        L.polyline(seg.path, { color: color, weight: 6, opacity: 0.98, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(demoLeafletGroup);
+        // 구간 중앙 마커 (이름 + 샘플 속도)
+        const mid = seg.path[Math.floor(seg.path.length / 2)];
+        L.marker(mid, { icon: demoMarkerIcon(color, seg.name, speed), interactive: false }).addTo(demoLeafletGroup);
+      });
+
+      // 내 근무지(N6) 마커
+      L.marker(DEMO_CENTER, {
+        interactive: false,
+        icon: L.divIcon({
+          className: 'demo-marker',
+          html: '<div style="transform:translate(-50%,-50%);white-space:nowrap;font:700 11px sans-serif;pointer-events:none;">' +
+            '<span style="background:#2563eb;color:#fff;padding:3px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.5);">📍 내 근무지 (N6)</span></div>',
+          iconSize: [0, 0],
+          iconAnchor: [0, 0]
+        })
+      }).addTo(demoLeafletGroup);
+    }
+
+    // ── 데모 지도 2: 캔버스 2D 도로망 폴백 (Leaflet 미로드 시) ──
+    function initCanvasDemo() {
+      if (!demoActive) return;
+      const box = document.getElementById('map');
+      if (demoLeafletMap) {
+        try { demoLeafletMap.remove(); } catch (e) {}
+        demoLeafletMap = null;
+        demoLeafletGroup = null;
+      }
+      box.innerHTML = '';
+      demoCanvas = document.createElement('canvas');
+      demoCanvas.id = 'demo-canvas';
+      demoCanvas.style.display = 'block';
+      demoCanvas.style.width = '100%';
+      demoCanvas.style.height = '100%';
+      box.appendChild(demoCanvas);
+      document.getElementById('demo-canvas-note').hidden = false;
+      if (!demoResizeHandler) {
+        demoResizeHandler = function () {
+          if (demoActive && demoCanvas && document.getElementById('demo-canvas')) drawDemoCanvas();
+        };
+        window.addEventListener('resize', demoResizeHandler);
+      }
+      drawDemoCanvas();
+    }
+
+    function canvasRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function drawDemoCanvas() {
+      if (!demoCanvas) return;
+      const box = document.getElementById('map');
+      const W = box.clientWidth || window.innerWidth;
+      const H = box.clientHeight || window.innerHeight;
+      const dpr = window.devicePixelRatio || 1;
+      demoCanvas.width = Math.round(W * dpr);
+      demoCanvas.height = Math.round(H * dpr);
+      const ctx = demoCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const MIN_LAT = 37.004, MAX_LAT = 37.043, MIN_LNG = 127.036, MAX_LNG = 127.076;
+      const proj = function (lat, lng) {
+        return [
+          (lng - MIN_LNG) / (MAX_LNG - MIN_LNG) * W,
+          (MAX_LAT - lat) / (MAX_LAT - MIN_LAT) * H
+        ];
+      };
+
+      // 배경
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(0, 0, W, H);
+
+      // 간이 도로망 격자
+      ctx.strokeStyle = '#16233b';
+      ctx.lineWidth = 1;
+      for (let lat = 37.006; lat <= MAX_LAT; lat += 0.0035) {
+        const a = proj(lat, MIN_LNG), b = proj(lat, MAX_LNG);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+      for (let lng = 127.038; lng <= MAX_LNG; lng += 0.0035) {
+        const a = proj(MIN_LAT, lng), b = proj(MAX_LAT, lng);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+      // 보조 간선(굵은 회색)
+      ctx.strokeStyle = '#1e2f4d';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      const auxRoads = [
+        [[37.006, 127.052], [37.020, 127.046], [37.040, 127.042]],
+        [[37.012, 127.074], [37.024, 127.068], [37.040, 127.066]],
+        [[37.006, 127.064], [37.022, 127.070], [37.038, 127.074]]
+      ];
+      auxRoads.forEach(function (road) {
+        ctx.beginPath();
+        road.forEach(function (p, idx) {
+          const q = proj(p[0], p[1]);
+          if (idx === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+        });
+        ctx.stroke();
+      });
+
+      // 예시 교통 구간 (도로 테두리 + 색상 라인 + 마커)
+      DEMO_SEGMENTS.forEach(function (seg, i) {
+        const speed = demoSpeeds[i];
+        const color = demoColor(speed);
+        const pts = seg.path.map(function (p) { return proj(p[0], p[1]); });
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        pts.forEach(function (p, idx) { if (idx === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 11;
+        ctx.stroke();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+
+        // 중앙 마커 + 라벨
+        const mid = pts[Math.floor(pts.length / 2)];
+        const line1 = seg.name;
+        const line2 = speed.toFixed(1) + 'km/h ' + demoGrade(speed);
+        ctx.font = '600 10px sans-serif';
+        const w1 = ctx.measureText(line1).width;
+        ctx.font = '700 11px sans-serif';
+        const w2 = ctx.measureText(line2).width;
+        const bw = Math.ceil(Math.max(w1, w2)) + 14;
+        const bh = 33;
+        let bx = Math.round(mid[0] - bw / 2);
+        if (bx < 4) bx = 4;
+        if (bx + bw > W - 4) bx = W - 4 - bw;
+        let by = Math.round(mid[1] - bh - 12);
+        if (by < 8) by = Math.round(mid[1] + 12);
+        canvasRoundRect(ctx, bx, by, bw, bh, 7);
+        ctx.fillStyle = 'rgba(15,23,42,0.92)';
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '600 10px sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(line1, bx + bw / 2, by + 10);
+        ctx.font = '700 11px sans-serif';
+        ctx.fillStyle = color;
+        ctx.fillText(line2, bx + bw / 2, by + 23);
+
+        ctx.beginPath();
+        ctx.arc(mid[0], mid[1], 6, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      });
+
+      // 내 근무지(N6)
+      const c = proj(DEMO_CENTER[0], DEMO_CENTER[1]);
+      const n6 = '📍 내 근무지 (N6)';
+      ctx.font = '700 11px sans-serif';
+      const nw = ctx.measureText(n6).width + 16;
+      const nx = Math.min(Math.max(c[0] - nw / 2, 4), W - nw - 4);
+      const ny = c[1] - 34;
+      canvasRoundRect(ctx, nx, ny, nw, 22, 11);
+      ctx.fillStyle = '#2563eb';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(n6, nx + nw / 2, ny + 11);
+      ctx.beginPath();
+      ctx.arc(c[0], c[1], 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#2563eb';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
     }
 
     // 2분마다 자동 갱신
