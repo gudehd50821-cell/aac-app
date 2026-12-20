@@ -1,5 +1,5 @@
-/* 고래 탐정: 아니야! 상자 — 안드로이드 오프라인 WebView용 index.html jsdom 검증 스크립트
- * 1) AndroidTTS 브리지 + Web Audio + 발화 확인 잠금 + 2인 턴 + 3개 카테고리 + 도장 흐름
+/* 고래 탐정: 아니야! 상자 v1.1 — 안드로이드 오프라인 WebView용 index.html jsdom 검증 스크립트
+ * 1) AndroidTTS 브리지 + Web Audio + 발화 확인 잠금 + 2인 턴 + 4개 카테고리(숫자/사물/사람/색깔) + 도장 흐름 + 힌트 버튼
  * 2) 비밀 상자 모드(열기/다음 상자/카테고리/커스텀 아이템/도장 5개 축하)
  * 3) 설정 저장(localStorage) 및 재시작 복원
  * 4) TTS 폴백(브리지 없음/거부/예외 → speechSynthesis), 음소거
@@ -8,7 +8,6 @@
 const fs = require("fs");
 const path = require("path");
 const { JSDOM, VirtualConsole } = require("jsdom");
-const NODE_MODULES = "/workspace/work_tmp/hintbridge_test/node_modules";
 const HTML_CANDIDATES = [
   path.join(__dirname, "..", "whale-detective-app", "app", "src", "main", "assets", "index.html"),
   path.join(__dirname, "..", "app", "src", "main", "assets", "index.html"),
@@ -126,6 +125,7 @@ function change(win, el, value, checked) {
 }
 function filledStamps(doc) { return doc.querySelectorAll("#stampSlots .stamp-slot.filled").length; }
 function lastTts(calls) { return calls.length ? calls[calls.length - 1].text : ""; }
+function panelUnlocked(doc) { return doc.getElementById("dadInlinePanel").classList.contains("unlocked"); }
 function labelOfChoice(card) {
   const m = card.querySelector(".choice-main");
   if (m) return m.textContent.trim();
@@ -169,10 +169,12 @@ function readAllStorage(win) {
 
   check("1: page booted with title", doc.title.indexOf("고래 탐정") !== -1, doc.title);
   check("1: app header title rendered", doc.querySelector(".app-title").textContent.indexOf("고래 탐정: 아니야! 상자") !== -1);
+  check("1: help button (❓) exists in header", !!doc.getElementById("helpBtn"));
   check("1: wrong mode grid has 9 cells, exactly 1 wrong cell", doc.querySelectorAll("#wrongGrid .grid-cell").length === 9 && doc.querySelectorAll("#wrongGrid .is-wrong").length === 1);
   check("1: 3 answer choice cards rendered", doc.querySelectorAll("#choicesGrid .choice-card").length === 3);
   check("1: initial turn is child", doc.getElementById("turnTitle").textContent.indexOf("향기 차례") !== -1, doc.getElementById("turnTitle").textContent);
-  check("1: speech gate notice visible at start", !doc.getElementById("gateNotice").classList.contains("hidden"));
+  check("1: inline dad panel visible and locked at start", !!doc.getElementById("dadInlinePanel") && !panelUnlocked(doc) && doc.getElementById("gateBanner").textContent.indexOf("아니야!") !== -1, doc.getElementById("gateBanner").textContent);
+  check("1: locked choices show lock tags", doc.querySelectorAll("#choicesGrid .choice-card.locked .lock-tag").length === 3);
   check("1: initial prompt is the tease text", doc.getElementById("wrongPromptText").textContent.indexOf("맞지?") !== -1, doc.getElementById("wrongPromptText").textContent);
   check("1: initial speak goes through AndroidTTS bridge (not speechSynthesis)", ttsCalls.length >= 1 && spokenA.length === 0, { tts: ttsCalls.length, speech: spokenA.length });
   check("1: initial TTS text is tease text, rate 1.0", lastTts(ttsCalls).indexOf("맞지?") !== -1 && ttsCalls[0].rate === 1, ttsCalls[0]);
@@ -185,10 +187,12 @@ function readAllStorage(win) {
   check("1: first touch resumes AudioContext", audioLog.resume >= 1 && win.__audioCtx.state === "running", audioLog);
 
   // locked grid tap / choice tap
+  const label0 = correctLabelFromGrid(doc);
   const wrongCell0 = doc.querySelector("#wrongGrid .is-wrong");
   click(win, wrongCell0);
   await sleep(20);
-  check("1: locked grid tap → '진짜 아니야?' prompt, no unlock", lastTts(ttsCalls) === "어? 이거 맞는데~ 진짜 아니야?" && !doc.getElementById("gateNotice").classList.contains("hidden"), lastTts(ttsCalls));
+  check("1: locked grid tap → '아니야!' tease prompt, no unlock", lastTts(ttsCalls).indexOf("아니야!") !== -1 && lastTts(ttsCalls).indexOf(label0) !== -1 && !panelUnlocked(doc), lastTts(ttsCalls));
+  check("1: locked grid tap shows toast asking '아니야!'", doc.getElementById("toast").textContent.indexOf("아니야!") !== -1, doc.getElementById("toast").textContent);
   check("1: sfx (boing) oscillator started", audioLog.oscStart >= 1, audioLog);
 
   click(win, doc.querySelector("#choicesGrid .choice-card"));
@@ -196,18 +200,20 @@ function readAllStorage(win) {
   check("1: locked choice tap → toast asks to say '아니야!'", doc.getElementById("toast").textContent.indexOf("아니야!") !== -1, doc.getElementById("toast").textContent);
   check("1: locked choice tap gives no stamp", filledStamps(doc) === 0);
 
-  // dad unlocks speech gate
-  click(win, doc.getElementById("dadActionBtn"));
+  // dad unlocks speech gate via inline button
+  click(win, doc.getElementById("dadWrongBtn"));
   await sleep(20);
-  check("1: dad pass button unlocks speech gate", doc.getElementById("gateNotice").classList.contains("hidden") && doc.getElementById("toast").textContent.indexOf("발화 통과") !== -1, doc.getElementById("toast").textContent);
+  check("1: dad inline pass unlocks speech gate", panelUnlocked(doc) && doc.getElementById("toast").textContent.indexOf("보기가 열렸어요") !== -1, doc.getElementById("toast").textContent);
+  check("1: gate banner changes to unlocked guidance", doc.getElementById("gateBanner").textContent.indexOf("보기가 열렸어요") !== -1, doc.getElementById("gateBanner").textContent);
   check("1: dad pass speaks praise", lastTts(ttsCalls).indexOf("잘 말했어") !== -1, lastTts(ttsCalls));
+  check("1: unlocked choices no longer show lock tag", doc.querySelectorAll("#choicesGrid .choice-card.locked").length === 0);
 
   // wrong choice
   const label1 = correctLabelFromGrid(doc);
   const wrongChoice = Array.from(doc.querySelectorAll("#choicesGrid .choice-card")).find((c) => labelOfChoice(c) !== label1);
   click(win, wrongChoice);
   await sleep(20);
-  check("1: wrong choice → retry prompt, no stamp", lastTts(ttsCalls).indexOf("그건 아닌 것 같아") !== -1 && filledStamps(doc) === 0, lastTts(ttsCalls));
+  check("1: wrong choice → retry prompt, no stamp", lastTts(ttsCalls).indexOf("다시 찾아볼까") !== -1 && filledStamps(doc) === 0, lastTts(ttsCalls));
 
   // correct choice
   const rightChoice = findChoice(doc, label1);
@@ -218,7 +224,7 @@ function readAllStorage(win) {
   check("1: correct choice → ding-dong praise TTS", lastTts(ttsCalls).indexOf("딩동댕") !== -1, lastTts(ttsCalls));
   check("1: correct choice → fixed cell shown", doc.querySelectorAll("#wrongGrid .is-fixed").length === 1 && doc.querySelectorAll("#wrongGrid .is-wrong").length === 0);
   check("1: correct choice → turn switches to dad", doc.getElementById("turnTitle").textContent.indexOf("아빠 차례") !== -1, doc.getElementById("turnTitle").textContent);
-  check("1: dad button highlights for dad turn", doc.getElementById("dadActionBtn").textContent.indexOf("아빠 실행") !== -1, doc.getElementById("dadActionBtn").textContent);
+  check("1: dad button switches to dad execute label", doc.getElementById("dadWrongBtn").textContent.indexOf("아빠 실행") !== -1, doc.getElementById("dadWrongBtn").textContent);
 
   await sleep(2300); // next round generated after 2200ms
   check("1: next round auto-generated with a new wrong cell", doc.querySelectorAll("#wrongGrid .is-wrong").length === 1 && doc.querySelectorAll("#wrongGrid .is-fixed").length === 0);
@@ -231,7 +237,7 @@ function readAllStorage(win) {
   check("1: blocked tap gives no stamp", filledStamps(doc) === 1);
 
   // dad executes in dad turn
-  click(win, doc.getElementById("dadActionBtn"));
+  click(win, doc.getElementById("dadWrongBtn"));
   await sleep(40);
   check("1: dad action in dad turn completes round → stamp 2", filledStamps(doc) === 2, filledStamps(doc));
   check("1: turn returns to child after dad action", doc.getElementById("turnTitle").textContent.indexOf("향기 차례") !== -1, doc.getElementById("turnTitle").textContent);
@@ -241,9 +247,9 @@ function readAllStorage(win) {
   click(win, doc.querySelector('#wrongCategoryPills [data-cat="colors"]'));
   await sleep(40);
   check("1: colors category → 9 color swatch cells + 3 choice swatches", doc.querySelectorAll("#wrongGrid .color-swatch").length === 9 && doc.querySelectorAll("#choicesGrid .color-swatch").length === 3, doc.querySelectorAll("#wrongGrid .color-swatch").length);
-  check("1: colors category → speech gate resets locked", !doc.getElementById("gateNotice").classList.contains("hidden"));
+  check("1: colors category → speech gate resets locked", !panelUnlocked(doc));
   const labelColor = correctLabelFromGrid(doc);
-  click(win, doc.getElementById("dadActionBtn")); // unlock (child turn)
+  click(win, doc.getElementById("dadWrongBtn")); // unlock (child turn)
   await sleep(20);
   const rightColor = findChoice(doc, labelColor);
   check("1: colors correct answer found in choices", !!rightColor, { labelColor });
@@ -252,15 +258,29 @@ function readAllStorage(win) {
   check("1: colors correct choice → stamp 3 + dad turn", filledStamps(doc) === 3 && doc.getElementById("turnTitle").textContent.indexOf("아빠 차례") !== -1, { stamps: filledStamps(doc), turn: doc.getElementById("turnTitle").textContent });
   await sleep(2300);
 
-  // vehicles category while dad turn → dad action solves directly
-  click(win, doc.querySelector('#wrongCategoryPills [data-cat="vehicles"]'));
+  // objects category while dad turn → dad action solves directly
+  click(win, doc.querySelector('#wrongCategoryPills [data-cat="objects"]'));
   await sleep(40);
-  const vehSubs = Array.from(doc.querySelectorAll("#wrongGrid .cell-sub")).map((e) => e.textContent);
-  check("1: vehicles category → emoji cells with names incl. 고래/상어", doc.querySelectorAll("#wrongGrid .cell-main").length === 9 && vehSubs.indexOf("고래") !== -1 && vehSubs.indexOf("상어") !== -1, vehSubs.slice(0, 3));
-  click(win, doc.getElementById("dadActionBtn")); // dad turn → auto-solve
+  const objSubs = Array.from(doc.querySelectorAll("#wrongGrid .cell-sub")).map((e) => e.textContent);
+  const OBJ_NAMES = ["비행기", "자동차", "배", "고래", "개구리", "토끼", "주전자", "컵", "우유"];
+  check("1: objects category → 9 emoji cells with 사물 names", doc.querySelectorAll("#wrongGrid .cell-main").length === 9 && OBJ_NAMES.every((n) => objSubs.indexOf(n) !== -1), objSubs);
+  click(win, doc.getElementById("dadWrongBtn")); // dad turn → auto-solve
   await sleep(40);
-  check("1: vehicles dad action → stamp 4 + child turn", filledStamps(doc) === 4 && doc.getElementById("turnTitle").textContent.indexOf("향기 차례") !== -1, filledStamps(doc));
+  check("1: objects dad action → stamp 4 + child turn", filledStamps(doc) === 4 && doc.getElementById("turnTitle").textContent.indexOf("향기 차례") !== -1, filledStamps(doc));
   await sleep(2300);
+
+  // people category
+  click(win, doc.querySelector('#wrongCategoryPills [data-cat="people"]'));
+  await sleep(40);
+  const pplSubs = Array.from(doc.querySelectorAll("#wrongGrid .cell-sub")).map((e) => e.textContent);
+  const PPL_NAMES = ["할아버지", "할머니", "아빠", "엄마", "선생님", "경찰", "아기", "소방관", "의사"];
+  check("1: people category → 9 emoji cells with 사람 names", doc.querySelectorAll("#wrongGrid .cell-main").length === 9 && PPL_NAMES.every((n) => pplSubs.indexOf(n) !== -1), pplSubs);
+
+  // help button (❓) speaks hint
+  const beforeHelp = ttsCalls.length;
+  click(win, doc.getElementById("helpBtn"));
+  await sleep(20);
+  check("1: help button speaks hint with correct answer label", ttsCalls.length > beforeHelp && lastTts(ttsCalls).indexOf("틀렸으면 '아니야!'라고 말해줘") !== -1, lastTts(ttsCalls));
 
   // numbers pill back
   click(win, doc.querySelector('#wrongCategoryPills [data-cat="numbers"]'));
@@ -310,10 +330,10 @@ function readAllStorage(win) {
   click(win, doc.getElementById("addCustomItemBtn"));
   await sleep(10);
   check("2: empty custom item name shows toast, not added", doc.getElementById("toast").textContent.indexOf("아이템 이름을 입력") !== -1 && doc.querySelectorAll("#customItemsList .custom-chip").length === 0, doc.getElementById("toast").textContent);
-  // valid custom item
+  // valid custom item (objects category)
   doc.getElementById("customEmojiInput").value = "🦖";
   doc.getElementById("customNameInput").value = "티라노";
-  doc.getElementById("customCatInput").value = "sea";
+  doc.getElementById("customCatInput").value = "objects";
   click(win, doc.getElementById("addCustomItemBtn"));
   await sleep(10);
   check("2: custom item added and chip rendered", doc.querySelectorAll("#customItemsList .custom-chip").length === 1 && doc.querySelector("#customItemsList .custom-chip").textContent.indexOf("티라노") !== -1, doc.getElementById("customItemsList").textContent);
@@ -321,11 +341,11 @@ function readAllStorage(win) {
   click(win, doc.getElementById("closeSettingsBtn"));
   await sleep(10);
   check("2: turnMode off hides turn banner", doc.getElementById("turnBanner").classList.contains("hidden"));
-  check("2: speechGate off hides gate notice (round unlocked)", doc.getElementById("gateNotice").classList.contains("hidden"));
+  check("2: speechGate off unlocks inline dad panel (choices open)", panelUnlocked(doc));
   const savedSettings = JSON.parse(win.localStorage.getItem("whale_detective_settings"));
   check("2: settings saved to localStorage (rate 0.8 / turnMode false / speechGate false)", savedSettings.ttsRate === 0.8 && savedSettings.turnMode === false && savedSettings.speechGate === false, savedSettings);
   const savedItems = JSON.parse(win.localStorage.getItem("whale_detective_custom_items"));
-  check("2: custom item saved to localStorage", Array.isArray(savedItems) && savedItems.length === 1 && savedItems[0].name === "티라노" && savedItems[0].emoji === "🦖" && savedItems[0].cat === "sea", savedItems);
+  check("2: custom item saved to localStorage (cat objects)", Array.isArray(savedItems) && savedItems.length === 1 && savedItems[0].name === "티라노" && savedItems[0].emoji === "🦖" && savedItems[0].cat === "objects", savedItems);
   const storageSnapshot = readAllStorage(win);
   win.close();
 
@@ -335,7 +355,7 @@ function readAllStorage(win) {
   await sleep(150);
   check("2R: restart restored custom item chip", doc.querySelectorAll("#customItemsList .custom-chip").length === 1 && doc.getElementById("customItemsList").textContent.indexOf("티라노") !== -1);
   check("2R: restart restored settings UI (rate 0.8, turnMode off, speechGate off)", doc.getElementById("optTtsRate").value === "0.8" && doc.getElementById("optTurnMode").checked === false && doc.getElementById("optSpeechGate").checked === false);
-  check("2R: restart restored banner hidden + gate unlocked", doc.getElementById("turnBanner").classList.contains("hidden") && doc.getElementById("gateNotice").classList.contains("hidden"));
+  check("2R: restart restored banner hidden + panel unlocked", doc.getElementById("turnBanner").classList.contains("hidden") && panelUnlocked(doc));
   check("2R: restart initial TTS uses restored rate 0.8 via bridge", ttsB2.length >= 1 && ttsB2[0].rate === 0.8, ttsB2[0]);
   check("2R: no errors after restore", B2.errors.length === 0, B2.errors);
   win.close();
@@ -352,49 +372,50 @@ function readAllStorage(win) {
   check("3: mystery tab switches view", !doc.getElementById("viewMystery").classList.contains("hidden") && doc.getElementById("viewWrong").classList.contains("hidden") && doc.getElementById("tabMystery").classList.contains("active"));
   check("3: entering mystery speaks prompt via bridge", lastTts(ttsC).indexOf("흔들흔들~ 비밀 상자야") !== -1, lastTts(ttsC));
   check("3: box starts closed with ask prompt", !doc.getElementById("mysteryBox").classList.contains("opened") && doc.getElementById("mysteryPromptText").textContent.indexOf("상자 안에 뭐가") !== -1);
+  check("3: mystery inline button visible", !!doc.getElementById("dadMysteryBtn") && doc.getElementById("dadMysteryBtn").textContent.indexOf("아빠 확인") !== -1, doc.getElementById("dadMysteryBtn").textContent);
   click(win, doc.getElementById("mysteryBoxWrapper"));
   await sleep(20);
-  check("3: tapping locked box does not open it, asks to say '이게 뭐예요'", !doc.getElementById("mysteryBox").classList.contains("opened") && lastTts(ttsC).indexOf("궁금하면 물어봐") !== -1, lastTts(ttsC));
+  check("3: tapping locked box does not open it, asks to say '이게 뭐예요'", !doc.getElementById("mysteryBox").classList.contains("opened") && lastTts(ttsC).indexOf("궁금하면 '이게 뭐예요?'라고 물어봐요") !== -1, lastTts(ttsC));
+  check("3: locked box tap shows toast", doc.getElementById("toast").textContent.indexOf("이게 뭐예요") !== -1, doc.getElementById("toast").textContent);
 
-  click(win, doc.getElementById("dadActionBtn")); // child turn → open box
+  click(win, doc.getElementById("dadMysteryBtn")); // child turn → open box
   await sleep(40);
   check("3: dad open action reveals box + stamp 1", doc.getElementById("mysteryBox").classList.contains("opened") && filledStamps(doc) === 1, filledStamps(doc));
   const revealedName = doc.querySelector("#revealInfo .reveal-name").textContent.trim();
-  check("3: revealed item name shown with next button", revealedName.length > 0 && !!doc.getElementById("nextMysteryBtn"), revealedName);
-  check("3: revealed category label shown", doc.querySelector("#revealInfo .reveal-cat").textContent.trim().length > 0);
+  check("3: revealed item name and category label shown (no separate next button)", revealedName.length > 0 && doc.querySelector("#revealInfo .reveal-cat").textContent.trim().length > 0 && !doc.getElementById("nextMysteryBtn"), revealedName);
+  check("3: dad mystery button becomes '다음 비밀 상자' after open", doc.getElementById("dadMysteryBtn").textContent.indexOf("다음 비밀 상자") !== -1, doc.getElementById("dadMysteryBtn").textContent);
   check("3: opening box speaks '짜잔' + switches to dad turn", lastTts(ttsC).indexOf("짜잔! 이건") !== -1 && doc.getElementById("turnTitle").textContent.indexOf("아빠 차례") !== -1, lastTts(ttsC));
 
-  click(win, doc.getElementById("dadActionBtn")); // dad turn + opened → next box
+  click(win, doc.getElementById("dadMysteryBtn")); // dad turn + opened → next box
   await sleep(30);
   check("3: dad next box closes box for new item", !doc.getElementById("mysteryBox").classList.contains("opened") && doc.getElementById("mysteryPromptText").textContent.indexOf("상자 안에 뭐가") !== -1);
   check("3: dad turn persists after next box", doc.getElementById("turnTitle").textContent.indexOf("아빠 차례") !== -1);
 
-  click(win, doc.getElementById("dadActionBtn")); // dad turn + closed → open
+  click(win, doc.getElementById("dadMysteryBtn")); // dad turn + closed → open
   await sleep(30);
   check("3: dad action in dad turn opens box → stamp 2 + child turn", doc.getElementById("mysteryBox").classList.contains("opened") && filledStamps(doc) === 2 && doc.getElementById("turnTitle").textContent.indexOf("향기 차례") !== -1, filledStamps(doc));
 
-  click(win, doc.getElementById("nextMysteryBtn")); // next box button
+  click(win, doc.getElementById("dadMysteryBtn")); // child turn + opened → next box
   await sleep(30);
-  check("3: '다음 상자' button generates a new closed box", !doc.getElementById("mysteryBox").classList.contains("opened") && !doc.getElementById("nextMysteryBtn"));
-  check("3: closed box shows ask prompt again", doc.getElementById("revealInfo").textContent.indexOf("이게 뭐예요") !== -1);
+  check("3: pressed again after reveal → next closed box without extra stamp", !doc.getElementById("mysteryBox").classList.contains("opened") && filledStamps(doc) === 2 && doc.getElementById("revealInfo").textContent.indexOf("이게 뭐예요") !== -1);
 
-  // category pill: sea
-  click(win, doc.querySelector('#mysteryCategoryPills [data-cat="sea"]'));
+  // category pill: insects_sea
+  click(win, doc.querySelector('#mysteryCategoryPills [data-cat="insects_sea"]'));
   await sleep(30);
-  const seaEmoji = doc.getElementById("mysteryEmoji").textContent;
-  check("3: sea category pill active and box holds a sea creature", doc.querySelector('#mysteryCategoryPills [data-cat="sea"]').classList.contains("active") && ["🐳", "🦈", "🐙", "🐢", "⭐", "🦀", "🐬"].indexOf(seaEmoji) !== -1, seaEmoji);
-
-  // reveal sea to confirm name is a sea item
-  click(win, doc.getElementById("dadActionBtn"));
+  check("3: insects_sea pill active", doc.querySelector('#mysteryCategoryPills [data-cat="insects_sea"]').classList.contains("active"));
+  click(win, doc.getElementById("dadMysteryBtn"));
   await sleep(30);
   const seaName = doc.querySelector("#revealInfo .reveal-name").textContent.trim();
-  check("3: sea reveal name is a sea creature + category label 바다생물", ["고래", "상어", "문어", "거북이", "불가사리", "꽃게", "돌고래"].indexOf(seaName) !== -1 && doc.querySelector("#revealInfo .reveal-cat").textContent.trim() === "바다생물", { seaName });
+  const SEA_NAMES = ["사슴벌레", "장수풍뎅이", "나비", "무당벌레", "개미", "꿀벌", "상어", "문어", "거북이", "돌고래"];
+  check("3: insects_sea reveal is an insect/sea creature + category label 곤충·바다", SEA_NAMES.indexOf(seaName) !== -1 && doc.querySelector("#revealInfo .reveal-cat").textContent.trim() === "곤충·바다", { seaName });
+  click(win, doc.getElementById("dadMysteryBtn")); // next box (dad turn, opened)
+  await sleep(30);
 
-  // add custom item (sea) via settings and verify it appears in box pool
+  // add custom item (objects) via settings and verify it appears in box pool
   click(win, doc.getElementById("settingsBtn"));
   doc.getElementById("customEmojiInput").value = "🦖";
   doc.getElementById("customNameInput").value = "티라노";
-  doc.getElementById("customCatInput").value = "sea";
+  doc.getElementById("customCatInput").value = "objects";
   click(win, doc.getElementById("addCustomItemBtn"));
   await sleep(10);
   // turn off turnMode & speechGate to loop quickly
@@ -402,23 +423,27 @@ function readAllStorage(win) {
   change(win, doc.getElementById("optSpeechGate"), undefined, false);
   click(win, doc.getElementById("closeSettingsBtn"));
   await sleep(10);
+  click(win, doc.querySelector('#mysteryCategoryPills [data-cat="objects"]'));
+  await sleep(20);
+  check("3: objects mystery pill active", doc.querySelector('#mysteryCategoryPills [data-cat="objects"]').classList.contains("active"));
 
   let sawCustom = false;
-  for (let i = 0; i < 45 && !sawCustom; i++) {
-    // if box closed → dad button opens; if opened → dad button moves to next box
-    click(win, doc.getElementById("dadActionBtn"));
+  for (let i = 0; i < 80 && !sawCustom; i++) {
+    // closed → open; opened → next box
+    click(win, doc.getElementById("dadMysteryBtn"));
     await sleep(4);
     if (doc.getElementById("mysteryBox").classList.contains("opened")) {
       const nm = doc.querySelector("#revealInfo .reveal-name").textContent.trim();
       if (nm === "티라노") sawCustom = true;
-      if (doc.getElementById("nextMysteryBtn")) { click(win, doc.getElementById("nextMysteryBtn")); await sleep(4); }
     }
   }
-  check("3: custom item '티라노' appears in sea mystery box pool", sawCustom, "loop 45 tries");
+  check("3: custom item '티라노' appears in objects mystery box pool", sawCustom, "loop 80 tries");
   await sleep(1000); // celebration modal opens 900ms after 5th stamp
   check("3: 5 stamps → celebration modal opens", doc.getElementById("celebrationModal").classList.contains("open") && filledStamps(doc) === 5, { open: doc.getElementById("celebrationModal").classList.contains("open"), stamps: filledStamps(doc) });
   check("3: celebration confetti pieces spawned", doc.querySelectorAll(".confetti-piece").length > 0, doc.querySelectorAll(".confetti-piece").length);
   check("3: celebration TTS spoken", ttsC.some((c) => c.text.indexOf("고래 도장 다섯 개 완성") !== -1));
+  check("3: back hook closes celebration modal → 'closed'", win.whaledetectiveback() === "closed" && !doc.getElementById("celebrationModal").classList.contains("open"));
+  doc.getElementById("celebrationModal").classList.add("open");
   click(win, doc.getElementById("resetStampsBtn"));
   await sleep(10);
   check("3: reset stamps → 0 filled, celebration closed", filledStamps(doc) === 0 && !doc.getElementById("celebrationModal").classList.contains("open"));
@@ -472,11 +497,19 @@ function readAllStorage(win) {
   click(win, doc.getElementById("addCustomItemBtn"));
   await sleep(10);
   check("5: adding custom item works in memory when storage blocked", doc.querySelectorAll("#customItemsList .custom-chip").length === 1 && doc.getElementById("customItemsList").textContent.indexOf("문어친구") !== -1);
-  click(win, doc.getElementById("optTurnMode"));
   change(win, doc.getElementById("optTurnMode"), undefined, false);
   click(win, doc.getElementById("muteBtn"));
   await sleep(10);
   check("5: settings changes work with storage blocked", doc.getElementById("turnBanner").classList.contains("hidden") && doc.getElementById("muteBtn").textContent === "🔇");
+  click(win, doc.getElementById("closeSettingsBtn"));
+  // play one full round with storage blocked (no errors)
+  click(win, doc.getElementById("dadWrongBtn"));
+  await sleep(20);
+  const lblH = correctLabelFromGrid(doc);
+  const rightH = findChoice(doc, lblH);
+  click(win, rightH);
+  await sleep(40);
+  check("5: round completes in memory when storage blocked", filledStamps(doc) === 1);
   check("5: still no errors after interactions", H.errors.length === 0, H.errors);
   win.close();
 

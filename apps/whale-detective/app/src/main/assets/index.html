@@ -43,11 +43,12 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      min-height: 100vh;
+      min-height: 100dvh;
       background: linear-gradient(180deg, #EAF6FF 0%, var(--bg-cream) 45%, #FFF9EB 100%);
       color: var(--text-main);
       font-family: var(--font-sans);
       overflow-x: hidden;
+      overflow-y: auto;
     }
 
     button {
@@ -55,20 +56,20 @@
       cursor: pointer;
       border: none;
       outline: none;
-      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.2s ease;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.2s ease, opacity 0.2s ease;
     }
 
     button:active {
-      transform: scale(0.95);
+      transform: scale(0.96);
     }
 
     /* =========================================
        2. 레이아웃 컨테이너 & 상단 헤더
        ========================================= */
     .app-shell {
-      max-width: 680px;
+      max-width: 640px;
       margin: 0 auto;
-      padding: 12px 14px 96px; /* 하단 아빠 버튼 공간 확보 */
+      padding: 12px 14px 36px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -93,7 +94,7 @@
     }
 
     .app-title {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 800;
       color: var(--sky-dark);
       display: flex;
@@ -114,7 +115,8 @@
       border-radius: 50%;
       background: var(--bg-soft);
       color: var(--text-main);
-      font-size: 1.15rem;
+      font-size: 1.1rem;
+      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -141,7 +143,7 @@
       border-radius: 13px;
       background: transparent;
       color: var(--text-sub);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -207,7 +209,7 @@
        ========================================= */
     .turn-banner {
       border-radius: var(--radius-lg);
-      padding: 12px 16px;
+      padding: 11px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -230,15 +232,11 @@
       box-shadow: 0 4px 16px rgba(2, 132, 199, 0.24);
     }
 
-    .turn-banner.hidden {
-      display: none;
-    }
-
     .turn-indicator {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
     }
 
     .turn-dot {
@@ -259,7 +257,7 @@
     .turn-hint {
       font-size: 0.82rem;
       font-weight: 700;
-      opacity: 0.85;
+      opacity: 0.88;
     }
 
     /* =========================================
@@ -268,27 +266,27 @@
     .play-card {
       background: var(--card-bg);
       border-radius: var(--radius-lg);
-      padding: 16px;
+      padding: 14px;
       box-shadow: var(--shadow-md);
       border: 2px solid #E2E8F0;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .pill-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       justify-content: center;
     }
 
     .pill-btn {
-      padding: 8px 14px;
+      padding: 8px 13px;
       border-radius: 999px;
       background: #F1F5F9;
       color: var(--text-sub);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
       border: 2px solid transparent;
     }
@@ -306,12 +304,12 @@
       gap: 10px;
       background: #F8FAFC;
       border-radius: var(--radius-md);
-      padding: 10px 14px;
+      padding: 10px 12px;
       border: 1.5px solid #E2E8F0;
     }
 
     .prompt-text {
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 700;
       color: var(--text-main);
       line-height: 1.35;
@@ -323,7 +321,7 @@
       border-radius: 12px;
       background: var(--sky-main);
       color: #FFFFFF;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -336,7 +334,7 @@
     .grid-3x3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 8px;
     }
 
     .grid-cell {
@@ -355,29 +353,36 @@
     }
 
     .grid-cell .cell-main {
-      font-size: 2.3rem;
+      font-size: 2.15rem;
       font-weight: 900;
       line-height: 1;
     }
 
     .grid-cell .cell-sub {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       color: var(--text-sub);
     }
 
     .grid-cell .color-swatch {
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
-      border: 3px solid rgba(0, 0, 0, 0.12);
+      border: 2.5px solid rgba(15, 23, 42, 0.16);
       box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.45);
     }
 
     .grid-cell.is-wrong {
       background: #FFF7ED;
-      border-color: #FB923C;
-      box-shadow: 0 0 0 3px rgba(251, 146, 60, 0.18);
+      border: 3px dashed #EF4444;
+      box-shadow: 0 0 0 3px rgba(251, 146, 60, 0.22);
+      animation: wrongWiggle 2.2s ease-in-out infinite;
+    }
+
+    .grid-cell.is-wrong .cell-main,
+    .grid-cell.is-wrong .color-swatch {
+      transform: rotate(-7deg) scale(1.04);
+      display: inline-block;
     }
 
     .grid-cell.is-fixed {
@@ -388,28 +393,64 @@
 
     .wrong-badge {
       position: absolute;
-      top: 5px;
-      right: 6px;
+      top: 4px;
+      right: 5px;
       font-size: 0.85rem;
+      pointer-events: none;
     }
 
-    /* 선택지 영역 */
-    .choices-section {
+    /* 아빠 통과 버튼 & 하단 객관식 영역 (항상 표시) */
+    .dad-inline-panel {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding-top: 4px;
-    }
-
-    .gate-notice {
-      text-align: center;
-      padding: 12px;
+      gap: 8px;
+      padding: 10px 12px;
       border-radius: var(--radius-md);
       background: #FFFBEB;
       border: 2px dashed #F59E0B;
+    }
+
+    .dad-inline-panel.unlocked {
+      background: #F0FDF4;
+      border-color: #22C55E;
+    }
+
+    .gate-banner {
+      text-align: center;
       color: #B45309;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .dad-inline-panel.unlocked .gate-banner {
+      color: #15803D;
+    }
+
+    .dad-big-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
+      color: #FFFFFF;
+      font-size: 1rem;
+      font-weight: 800;
+      box-shadow: 0 5px 14px rgba(2, 132, 199, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .dad-big-btn.secondary {
+      background: linear-gradient(135deg, #475569 0%, #334155 100%);
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
+    }
+
+    .choices-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .choices-grid {
@@ -419,7 +460,7 @@
     }
 
     .choice-card {
-      padding: 14px 8px;
+      padding: 12px 8px;
       border-radius: var(--radius-md);
       background: #FFFFFF;
       border: 3px solid var(--sky-main);
@@ -430,12 +471,22 @@
       justify-content: center;
       gap: 5px;
       min-height: 86px;
+      position: relative;
     }
 
     .choice-card.locked {
-      opacity: 0.45;
+      opacity: 0.48;
+      background: #F1F5F9;
       border-color: #CBD5E1;
       box-shadow: none;
+    }
+
+    .choice-card .lock-tag {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 0.78rem;
+      pointer-events: none;
     }
 
     .choice-card .choice-main {
@@ -458,22 +509,21 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 14px 10px 10px;
-      gap: 16px;
-      min-height: 310px;
+      padding: 10px 6px 6px;
+      gap: 14px;
     }
 
     .box-wrapper {
       position: relative;
-      width: 220px;
-      height: 220px;
+      width: 210px;
+      height: 200px;
       display: flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      background: transparent;
+      padding: 0;
     }
 
-    /* 상자 본체 */
     .mystery-box {
       position: relative;
       width: 190px;
@@ -496,7 +546,6 @@
       box-shadow: 0 10px 28px rgba(245, 158, 11, 0.28);
     }
 
-    /* 상자 뚜껑 / 커튼 */
     .box-lid {
       position: absolute;
       top: 0;
@@ -510,9 +559,10 @@
       align-items: center;
       justify-content: center;
       color: #FFFFFF;
-      font-size: 1.5rem;
+      font-size: 1.4rem;
       font-weight: 900;
       transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+      pointer-events: none;
     }
 
     .mystery-box.opened .box-lid {
@@ -520,14 +570,14 @@
       opacity: 0;
     }
 
-    /* 실루엣 미리보기 */
     .box-item-display {
-      font-size: 5.5rem;
+      font-size: 5.2rem;
       line-height: 1;
       z-index: 2;
       transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
       transform: translateY(18px) scale(0.9);
       filter: brightness(0) opacity(0.75);
+      pointer-events: none;
     }
 
     .mystery-box.opened .box-item-display {
@@ -536,8 +586,8 @@
     }
 
     .reveal-info {
+      width: 100%;
       text-align: center;
-      min-height: 74px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -546,7 +596,7 @@
     }
 
     .reveal-name {
-      font-size: 2rem;
+      font-size: 1.9rem;
       font-weight: 900;
       color: var(--sky-dark);
       letter-spacing: -0.02em;
@@ -567,43 +617,13 @@
       border-radius: 999px;
       background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%);
       color: #FFFFFF;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 800;
       box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28);
     }
 
     /* =========================================
-       7. 하단 숨은 아빠 전용 통과/실행 버튼
-       ========================================= */
-    .dad-dock {
-      position: fixed;
-      bottom: 14px;
-      right: 14px;
-      z-index: 40;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .dad-pass-btn {
-      padding: 10px 15px;
-      border-radius: 999px;
-      background: rgba(30, 41, 59, 0.72);
-      backdrop-filter: blur(6px);
-      color: rgba(255, 255, 255, 0.94);
-      font-size: 0.85rem;
-      font-weight: 700;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2);
-      border: 1.5px solid rgba(255, 255, 255, 0.25);
-    }
-
-    .dad-pass-btn.highlight {
-      background: rgba(2, 132, 199, 0.88);
-      border-color: #BAE6FD;
-    }
-
-    /* =========================================
-       8. 모달 (설정 & 도장 5개 축하) & 토스트
+       7. 모달 (설정 & 도장 5개 축하) & 토스트
        ========================================= */
     .modal-backdrop {
       position: fixed;
@@ -624,7 +644,7 @@
     .modal-box {
       width: 100%;
       max-width: 460px;
-      max-height: 88vh;
+      max-height: 88dvh;
       overflow-y: auto;
       background: #FFFFFF;
       border-radius: var(--radius-lg);
@@ -632,7 +652,7 @@
       box-shadow: var(--shadow-lg);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     .modal-header {
@@ -665,7 +685,7 @@
     }
 
     .setting-name {
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       font-weight: 700;
     }
 
@@ -789,7 +809,7 @@
       top: 16px;
       left: 50%;
       transform: translateX(-50%) translateY(-80px);
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.9);
       color: #FFFFFF;
       padding: 10px 18px;
       border-radius: 999px;
@@ -806,7 +826,7 @@
     }
 
     /* =========================================
-       9. 애니메이션 키프레임
+       8. 애니메이션 키프레임
        ========================================= */
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
@@ -822,7 +842,7 @@
 
     @keyframes stampPop {
       0% { transform: scale(0.5); opacity: 0.4; }
-      70% { transform: scale(1.18); opacity: 1; }
+      70% { transform: scale(1.15); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
 
@@ -830,6 +850,14 @@
       0%, 100% { transform: rotate(0deg) scale(1); }
       25% { transform: rotate(-3deg) scale(1.02); }
       75% { transform: rotate(3deg) scale(1.02); }
+    }
+
+    @keyframes wrongWiggle {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-2.5deg); }
+      40% { transform: rotate(2.5deg); }
+      60% { transform: rotate(-1.5deg); }
+      80% { transform: rotate(1.5deg); }
     }
 
     @keyframes pulseDot {
@@ -867,15 +895,16 @@
       <div class="header-row">
         <div class="app-title">🕵️ 고래 탐정: 아니야! 상자</div>
         <div class="header-actions">
-          <button id="muteBtn" class="icon-btn" title="소리 켜기/끄기">🔊</button>
-          <button id="settingsBtn" class="icon-btn" title="아빠 설정">⚙️</button>
+          <button id="helpBtn" class="icon-btn" type="button" title="힌트 듣기">❓</button>
+          <button id="muteBtn" class="icon-btn" type="button" title="소리 켜기/끄기">🔊</button>
+          <button id="settingsBtn" class="icon-btn" type="button" title="아빠 설정">⚙️</button>
         </div>
       </div>
 
       <!-- 모드 전환 탭 -->
       <nav class="mode-tabs">
-        <button id="tabWrong" class="mode-tab active">1. 엉터리 빈칸 (아니야!)</button>
-        <button id="tabMystery" class="mode-tab">2. 비밀 상자 (이게 뭐예요?)</button>
+        <button id="tabWrong" class="mode-tab active" type="button">1. 엉터리 빈칸 (아니야!)</button>
+        <button id="tabMystery" class="mode-tab" type="button">2. 비밀 상자 (이게 뭐예요?)</button>
       </nav>
 
       <!-- 고래 도장판 (5개) -->
@@ -905,22 +934,32 @@
          ===================================== -->
     <main id="viewWrong" class="play-card">
       <div class="pill-row" id="wrongCategoryPills">
-        <button class="pill-btn active" data-cat="numbers">숫자 1~9</button>
-        <button class="pill-btn" data-cat="colors">색깔</button>
-        <button class="pill-btn" data-cat="vehicles">고래·상어·탈것</button>
+        <button class="pill-btn active" type="button" data-cat="numbers">🔢 숫자 1~9</button>
+        <button class="pill-btn" type="button" data-cat="objects">🧸 사물</button>
+        <button class="pill-btn" type="button" data-cat="people">👨‍👩‍👧 사람</button>
+        <button class="pill-btn" type="button" data-cat="colors">🎨 색깔</button>
       </div>
 
       <div class="prompt-bar">
         <div id="wrongPromptText" class="prompt-text">어? 여기 5 자리에 6 맞지? 히히!</div>
-        <button id="wrongReplayBtn" class="replay-btn">🔊 다시 듣기</button>
+        <button id="wrongReplayBtn" class="replay-btn" type="button">🔊 다시 듣기</button>
       </div>
 
+      <!-- 3x3 보드 -->
       <div id="wrongGrid" class="grid-3x3"></div>
 
-      <div class="choices-section">
-        <div id="gateNotice" class="gate-notice">
-          🗣️ 향기가 <strong>"아니야!"</strong>라고 말하면 아빠가 통과 버튼을 눌러주세요!
+      <!-- 아빠 확인 패널 (3x3 보드와 3개 보기 사이) -->
+      <div id="dadInlinePanel" class="dad-inline-panel">
+        <div id="gateBanner" class="gate-banner">
+          🔒 "아니야!"라고 말한 뒤 아래 아빠 확인 버튼을 눌러주세요
         </div>
+        <button id="dadWrongBtn" class="dad-big-btn" type="button">
+          👨 아빠 확인: "아니야!" 통과 (클릭하면 보기 열림)
+        </button>
+      </div>
+
+      <!-- 하단 3개 객관식 보기 (항상 표시) -->
+      <div class="choices-section">
         <div id="choicesGrid" class="choices-grid"></div>
       </div>
     </main>
@@ -930,37 +969,37 @@
          ===================================== -->
     <main id="viewMystery" class="play-card hidden">
       <div class="pill-row" id="mysteryCategoryPills">
-        <button class="pill-btn active" data-cat="all">전체</button>
-        <button class="pill-btn" data-cat="insects">곤충</button>
-        <button class="pill-btn" data-cat="sea">바다생물</button>
-        <button class="pill-btn" data-cat="food">식재료</button>
+        <button class="pill-btn active" type="button" data-cat="all">전체</button>
+        <button class="pill-btn" type="button" data-cat="insects_sea">곤충·바다</button>
+        <button class="pill-btn" type="button" data-cat="food">식재료</button>
+        <button class="pill-btn" type="button" data-cat="objects">사물</button>
+        <button class="pill-btn" type="button" data-cat="people">사람</button>
       </div>
 
       <div class="prompt-bar">
         <div id="mysteryPromptText" class="prompt-text">흔들흔들~ 상자 안에 뭐가 들었을까?</div>
-        <button id="mysteryReplayBtn" class="replay-btn">🔊 힌트 듣기</button>
+        <button id="mysteryReplayBtn" class="replay-btn" type="button">🔊 힌트 듣기</button>
       </div>
 
       <div class="mystery-stage">
-        <div id="mysteryBoxWrapper" class="box-wrapper">
+        <button id="mysteryBoxWrapper" class="box-wrapper" type="button" aria-label="비밀 상자">
           <div id="mysteryBox" class="mystery-box">
             <div class="box-lid">❓ 비밀 상자</div>
             <div id="mysteryEmoji" class="box-item-display">🐳</div>
           </div>
-        </div>
+        </button>
 
         <div id="revealInfo" class="reveal-info">
-          <div style="font-size: 0.95rem; font-weight: 700; color: var(--text-sub);">
+          <div style="font-size: 0.94rem; font-weight: 700; color: var(--text-sub);">
             🗣️ <strong>"이게 뭐예요?"</strong> 하고 물어보면 열려요!
           </div>
         </div>
+
+        <button id="dadMysteryBtn" class="dad-big-btn" type="button">
+          👨 아빠 확인: "이게 뭐예요?" 통과 (상자 열기)
+        </button>
       </div>
     </main>
-  </div>
-
-  <!-- 하단 숨은 아빠 전용 통과/실행 버튼 -->
-  <div class="dad-dock">
-    <button id="dadActionBtn" class="dad-pass-btn">👨 아빠 확인: 아니야! 통과</button>
   </div>
 
   <!-- 아빠 설정 모달 -->
@@ -968,7 +1007,7 @@
     <div class="modal-box">
       <div class="modal-header">
         <div class="modal-title">⚙️ 아빠 설정</div>
-        <button id="closeSettingsBtn" class="icon-btn">✕</button>
+        <button id="closeSettingsBtn" class="icon-btn" type="button">✕</button>
       </div>
 
       <div class="setting-item">
@@ -1035,11 +1074,12 @@
         </div>
         <div style="display: flex; gap: 8px;">
           <select id="customCatInput" class="select-input">
-            <option value="insects">곤충</option>
-            <option value="sea">바다생물</option>
+            <option value="insects_sea">곤충·바다</option>
             <option value="food">식재료</option>
+            <option value="objects">사물</option>
+            <option value="people">사람</option>
           </select>
-          <button id="addCustomItemBtn" class="replay-btn" style="padding: 10px 16px;">추가</button>
+          <button id="addCustomItemBtn" class="replay-btn" type="button" style="padding: 10px 16px;">추가</button>
         </div>
         <div id="customItemsList" class="custom-list"></div>
       </div>
@@ -1056,7 +1096,7 @@
       <div style="font-size: 1rem; font-weight: 700; color: var(--text-sub);">
         향기랑 아빠랑 정말 잘했어요! 최고예요!
       </div>
-      <button id="resetStampsBtn" class="next-btn">🐳 다시 모으기</button>
+      <button id="resetStampsBtn" class="next-btn" type="button">🐳 다시 하기</button>
     </div>
   </div>
 
@@ -1078,57 +1118,71 @@
         { name: "파랑", hex: "#3B82F6" },
         { name: "보라", hex: "#A855F7" },
         { name: "분홍", hex: "#EC4899" },
-        { name: "갈색", hex: "#92400E" },
-        { name: "검정", hex: "#1E293B" }
+        { name: "검정", hex: "#1E293B" },
+        { name: "하양", hex: "#FFFFFF" }
       ];
 
-      const VEHICLES_DATA = [
-        { emoji: "🐳", name: "고래" },
-        { emoji: "🦈", name: "상어" },
-        { emoji: "🐬", name: "돌고래" },
+      // 🧸 사물 (3x3 고정 배열)
+      const OBJECTS_DATA = [
+        { emoji: "✈️", name: "비행기" },
         { emoji: "🚗", name: "자동차" },
-        { emoji: "🚌", name: "버스" },
-        { emoji: "🚒", name: "소방차" },
-        { emoji: "🚓", name: "경찰차" },
-        { emoji: "🚂", name: "기차" },
-        { emoji: "✈️", name: "비행기" }
+        { emoji: "🚢", name: "배" },
+        { emoji: "🐳", name: "고래" },
+        { emoji: "🐸", name: "개구리" },
+        { emoji: "🐰", name: "토끼" },
+        { emoji: "🫖", name: "주전자" },
+        { emoji: "🥤", name: "컵" },
+        { emoji: "🥛", name: "우유" }
+      ];
+
+      // 👨‍👩‍👧 사람 (3x3 고정 배열)
+      const PEOPLE_DATA = [
+        { emoji: "👴", name: "할아버지" },
+        { emoji: "👵", name: "할머니" },
+        { emoji: "👨", name: "아빠" },
+        { emoji: "👩", name: "엄마" },
+        { emoji: "👩‍🏫", name: "선생님" },
+        { emoji: "👮", name: "경찰" },
+        { emoji: "👶", name: "아기" },
+        { emoji: "🧑‍🚒", name: "소방관" },
+        { emoji: "👨‍⚕️", name: "의사" }
       ];
 
       const BUILTIN_MYSTERY_ITEMS = [
-        // 곤충
-        { name: "사슴벌레", emoji: "🪲", cat: "insects" },
-        { name: "장수풍뎅이", emoji: "🪳", cat: "insects" },
-        { name: "나비", emoji: "🦋", cat: "insects" },
-        { name: "무당벌레", emoji: "🐞", cat: "insects" },
-        { name: "잠자리", emoji: "🪰", cat: "insects" },
-        { name: "개미", emoji: "🐜", cat: "insects" },
-        { name: "꿀벌", emoji: "🐝", cat: "insects" },
-        // 바다생물
-        { name: "고래", emoji: "🐳", cat: "sea" },
-        { name: "상어", emoji: "🦈", cat: "sea" },
-        { name: "문어", emoji: "🐙", cat: "sea" },
-        { name: "거북이", emoji: "🐢", cat: "sea" },
-        { name: "불가사리", emoji: "⭐", cat: "sea" },
-        { name: "꽃게", emoji: "🦀", cat: "sea" },
-        { name: "돌고래", emoji: "🐬", cat: "sea" },
+        // 곤충·바다
+        { name: "사슴벌레", emoji: "🪲", cat: "insects_sea" },
+        { name: "장수풍뎅이", emoji: "🪳", cat: "insects_sea" },
+        { name: "나비", emoji: "🦋", cat: "insects_sea" },
+        { name: "무당벌레", emoji: "🐞", cat: "insects_sea" },
+        { name: "개미", emoji: "🐜", cat: "insects_sea" },
+        { name: "꿀벌", emoji: "🐝", cat: "insects_sea" },
+        { name: "상어", emoji: "🦈", cat: "insects_sea" },
+        { name: "문어", emoji: "🐙", cat: "insects_sea" },
+        { name: "거북이", emoji: "🐢", cat: "insects_sea" },
+        { name: "돌고래", emoji: "🐬", cat: "insects_sea" },
         // 식재료
-        { name: "대파", emoji: "🌱", cat: "food" },
+        { name: "파", emoji: "🌱", cat: "food" },
         { name: "마늘", emoji: "🧄", cat: "food" },
         { name: "시금치", emoji: "🥬", cat: "food" },
         { name: "당근", emoji: "🥕", cat: "food" },
         { name: "브로콜리", emoji: "🥦", cat: "food" },
         { name: "양파", emoji: "🧅", cat: "food" },
-        { name: "버섯", emoji: "🍄", cat: "food" }
+        { name: "버섯", emoji: "🍄", cat: "food" },
+        // 사물 9종 연동
+        ...OBJECTS_DATA.map((item) => ({ ...item, cat: "objects" })),
+        // 사람 9종 연동
+        ...PEOPLE_DATA.map((item) => ({ ...item, cat: "people" }))
       ];
 
       const CAT_LABELS = {
-        insects: "곤충",
-        sea: "바다생물",
-        food: "식재료"
+        insects_sea: "곤충·바다",
+        food: "식재료",
+        objects: "사물",
+        people: "사람"
       };
 
       // -------------------------------------------------------------------
-      // 2. 앱 상태 관리
+      // 2. 앱 상태 관리 및 로컬스토리지
       // -------------------------------------------------------------------
       const state = {
         mode: "wrong", // "wrong" | "mystery"
@@ -1141,19 +1195,16 @@
           ttsRate: 1.0,
           sfxEnabled: true
         },
-        // 모드 1 상태
-        wrongCat: "numbers", // "numbers" | "colors" | "vehicles"
+        wrongCat: "numbers", // "numbers" | "objects" | "people" | "colors"
         wrongRound: null,
         wrongUnlocked: false,
         wrongSolved: false,
-        // 모드 2 상태
-        mysteryCat: "all",
+        mysteryCat: "all", // "all" | "insects_sea" | "food" | "objects" | "people"
         mysteryCurrent: null,
         mysteryOpened: false,
         customItems: []
       };
 
-      // localStorage에서 커스텀 아이템 불러오기
       function loadSavedData() {
         try {
           const savedItems = localStorage.getItem("whale_detective_custom_items");
@@ -1292,11 +1343,9 @@
         }
       }
 
-      // 한국어 조사 (이/가) 자동 선택
       function josaIGA(word) {
         const str = String(word);
         const lastChar = str.charCodeAt(str.length - 1);
-        // 숫자 처리
         const digitMap = { "1": "이", "2": "가", "3": "이", "4": "가", "5": "가", "6": "이", "7": "이", "8": "이", "9": "가" };
         if (digitMap[str]) return digitMap[str];
         if (lastChar < 0xAC00 || lastChar > 0xD7A3) return "가";
@@ -1370,7 +1419,7 @@
         if (!state.settings.turnMode) return;
         state.turn = state.turn === "child" ? "dad" : "child";
         renderTurnBanner();
-        updateDadButton();
+        updateDadButtons();
         setTimeout(() => {
           if (state.stamps < 5) {
             speak(state.turn === "dad" ? "이제 아빠 차례!" : "이제 향기 차례!");
@@ -1442,7 +1491,6 @@
           fakeItem = { main: String(fakeNum), label: String(fakeNum) };
           teaseText = `어? 여기 ${correctNum} 자리에... ${fakeNum} 맞지? 히히!`;
 
-          // 3개 선택지
           const distractors = otherNums.filter((n) => n !== fakeNum).sort(() => Math.random() - 0.5).slice(0, 2);
           choices = [correctNum, ...distractors]
             .sort(() => Math.random() - 0.5)
@@ -1468,29 +1516,29 @@
             .map((c) => ({ hex: c.hex, sub: c.name, label: c.name, isCorrect: c.name === correctColor.name }));
 
         } else {
-          // 고래·상어·탈것
-          const correctV = VEHICLES_DATA[wrongIndex];
-          const others = VEHICLES_DATA.filter((v) => v.name !== correctV.name);
-          const fakeV = others[Math.floor(Math.random() * others.length)];
+          const dataset = state.wrongCat === "objects" ? OBJECTS_DATA : PEOPLE_DATA;
+          const correctItemData = dataset[wrongIndex];
+          const others = dataset.filter((v) => v.name !== correctItemData.name);
+          const fakeItemData = others[Math.floor(Math.random() * others.length)];
 
-          items = VEHICLES_DATA.map((v, i) => ({
-            main: i === wrongIndex ? fakeV.emoji : v.emoji,
+          items = dataset.map((v, i) => ({
+            main: i === wrongIndex ? fakeItemData.emoji : v.emoji,
             sub: v.name,
             isWrong: i === wrongIndex
           }));
-          correctItem = { main: correctV.emoji, sub: correctV.name, label: correctV.name };
-          fakeItem = { main: fakeV.emoji, label: fakeV.name };
-          teaseText = `어? 여기 ${correctV.name} 자리에... ${fakeV.name} 맞지? 히히!`;
+          correctItem = { main: correctItemData.emoji, sub: correctItemData.name, label: correctItemData.name };
+          fakeItem = { main: fakeItemData.emoji, label: fakeItemData.name };
+          teaseText = `어? 이거 ${correctItemData.name} 맞지? 히히!`;
 
-          const distractors = others.filter((v) => v.name !== fakeV.name).sort(() => Math.random() - 0.5).slice(0, 2);
-          choices = [correctV, ...distractors]
+          const distractors = others.filter((v) => v.name !== fakeItemData.name).sort(() => Math.random() - 0.5).slice(0, 2);
+          choices = [correctItemData, ...distractors]
             .sort(() => Math.random() - 0.5)
-            .map((v) => ({ main: v.emoji, sub: v.name, label: v.name, isCorrect: v.name === correctV.name }));
+            .map((v) => ({ main: v.emoji, sub: v.name, label: v.name, isCorrect: v.name === correctItemData.name }));
         }
 
         state.wrongRound = { wrongIndex, items, correctItem, fakeItem, teaseText, choices };
         renderWrongView();
-        updateDadButton();
+        updateDadButtons();
         speak(teaseText);
       }
 
@@ -1505,6 +1553,7 @@
         grid.innerHTML = "";
         round.items.forEach((item, idx) => {
           const cell = document.createElement("button");
+          cell.type = "button";
           cell.className = "grid-cell";
           if (item.isWrong && !state.wrongSolved) cell.classList.add("is-wrong");
           if (item.isWrong && state.wrongSolved) cell.classList.add("is-fixed");
@@ -1537,24 +1586,21 @@
           grid.appendChild(cell);
         });
 
-        // 발화 확인 잠금 안내
-        const gateNotice = document.getElementById("gateNotice");
-        if (state.wrongSolved) {
-          gateNotice.classList.add("hidden");
-        } else if (!state.wrongUnlocked && state.settings.speechGate) {
-          gateNotice.classList.remove("hidden");
-        } else {
-          gateNotice.classList.add("hidden");
-        }
-
-        // 선택지 렌더링
+        // 하단 3개 객관식 보기 (항상 렌더링)
         const choicesGrid = document.getElementById("choicesGrid");
         choicesGrid.innerHTML = "";
+        const isLocked = !state.wrongUnlocked && state.settings.speechGate && !state.wrongSolved;
+
         round.choices.forEach((choice) => {
           const btn = document.createElement("button");
+          btn.type = "button";
           btn.className = "choice-card";
-          if (!state.wrongUnlocked && state.settings.speechGate) {
+          if (isLocked) {
             btn.classList.add("locked");
+            const lockTag = document.createElement("span");
+            lockTag.className = "lock-tag";
+            lockTag.textContent = "🔒";
+            btn.appendChild(lockTag);
           }
 
           if (state.wrongCat === "colors") {
@@ -1581,23 +1627,26 @@
           btn.addEventListener("click", () => handleChoiceTap(choice, btn));
           choicesGrid.appendChild(btn);
         });
+
+        updateDadButtons();
       }
 
       function handleGridTap(idx, cellEl) {
         if (state.wrongSolved) return;
         if (isBlockedByDadTurn(cellEl)) return;
 
-        if (!state.wrongUnlocked && state.settings.speechGate) {
-          playSfx("boing");
-          const wrongCell = document.querySelector("#wrongGrid .is-wrong");
-          triggerShake(wrongCell || cellEl);
-          speak("어? 이거 맞는데~ 진짜 아니야?");
-          return;
-        }
+        const isLocked = !state.wrongUnlocked && state.settings.speechGate;
+        const label = state.wrongRound.correctItem.label;
 
         playSfx("boing");
         triggerShake(cellEl);
-        speak("아래에서 맞는 카드를 골라볼까?");
+
+        if (isLocked) {
+          speak(`어? 이거 ${label} 맞지? 히히! 틀렸으면 '아니야!'라고 말해줘!`);
+          showToast('🗣️ "아니야!"라고 말하고 아빠 확인을 눌러주세요');
+        } else {
+          speak("아래에서 맞는 카드를 골라볼까?");
+        }
       }
 
       function handleChoiceTap(choice, btnEl) {
@@ -1606,10 +1655,12 @@
 
         if (!state.wrongUnlocked && state.settings.speechGate) {
           playSfx("boing");
+          triggerShake(btnEl);
           const wrongCell = document.querySelector("#wrongGrid .is-wrong");
           triggerShake(wrongCell);
-          speak("어? 이거 맞는데~ 진짜 아니야?");
-          showToast('🗣️ 먼저 "아니야!"라고 말해보자!');
+          const label = state.wrongRound.correctItem.label;
+          speak(`어? 이거 ${label} 맞지? 히히! 틀렸으면 '아니야!'라고 말해줘!`);
+          showToast('🔒 먼저 "아니야!"라고 말하고 아빠 확인을 눌러주세요');
           return;
         }
 
@@ -1618,7 +1669,7 @@
         } else {
           playSfx("boing");
           triggerShake(btnEl);
-          speak("어라? 그건 아닌 것 같아! 다시 골라볼까?");
+          speak(`음~ 이건 ${choice.label}이에요. 다시 찾아볼까?`);
         }
       }
 
@@ -1658,10 +1709,10 @@
         state.mysteryCurrent = nextItem;
         state.mysteryOpened = false;
         renderMysteryView();
-        updateDadButton();
+        updateDadButtons();
 
         if (shouldSpeak) {
-          speak("흔들흔들~ 비밀 상자야! 궁금하면 물어봐~");
+          speak("흔들흔들~ 비밀 상자야! 궁금하면 '이게 뭐예요?'라고 물어봐요!");
         }
       }
 
@@ -1682,17 +1733,12 @@
           revealInfo.innerHTML = `
             <span class="reveal-cat">${CAT_LABELS[item.cat] || "비밀"}</span>
             <div class="reveal-name">${item.name}</div>
-            <button id="nextMysteryBtn" class="next-btn">🎁 다음 상자</button>
           `;
-          document.getElementById("nextMysteryBtn").addEventListener("click", () => {
-            playSfx("pop");
-            nextMysteryBox(true);
-          });
         } else {
           box.classList.remove("opened");
           promptText.textContent = "흔들흔들~ 상자 안에 뭐가 들었을까?";
           revealInfo.innerHTML = `
-            <div style="font-size: 0.95rem; font-weight: 700; color: var(--text-sub);">
+            <div style="font-size: 0.94rem; font-weight: 700; color: var(--text-sub);">
               🗣️ <strong>"이게 뭐예요?"</strong> 하고 물어보면 열려요!
             </div>
           `;
@@ -1704,76 +1750,79 @@
         state.mysteryOpened = true;
         playSfx("sparkle");
         renderMysteryView();
-        updateDadButton();
+        updateDadButtons();
         speak(`짜잔! 이건 ${state.mysteryCurrent.name}이에요!`);
         awardStamp();
         switchTurn();
       }
 
       // -------------------------------------------------------------------
-      // 9. 하단 숨은 아빠 전용 버튼 동작
+      // 9. 인라인 아빠 확인 버튼 상태 업데이트 & 실행
       // -------------------------------------------------------------------
-      function updateDadButton() {
-        const btn = document.getElementById("dadActionBtn");
-        btn.classList.remove("highlight");
+      function updateDadButtons() {
+        // 모드 1 인라인 패널 & 버튼
+        const panel = document.getElementById("dadInlinePanel");
+        const banner = document.getElementById("gateBanner");
+        const wrongBtn = document.getElementById("dadWrongBtn");
 
         if (state.settings.turnMode && state.turn === "dad") {
-          btn.classList.add("highlight");
-          if (state.mode === "wrong") {
-            btn.textContent = "👨 아빠 실행 (고치기)";
-          } else {
-            btn.textContent = state.mysteryOpened ? "👨 다음 상자" : "👨 아빠 실행 (상자 열기)";
-          }
-          return;
+          panel.classList.remove("unlocked");
+          banner.textContent = "👨 지금은 아빠 차례예요! 아빠가 아래 버튼을 눌러 고쳐주세요";
+          wrongBtn.textContent = "👨 아빠 실행: 정답 고치기";
+          wrongBtn.classList.remove("secondary");
+        } else if (!state.wrongUnlocked && state.settings.speechGate) {
+          panel.classList.remove("unlocked");
+          banner.textContent = '🔒 "아니야!"라고 말한 뒤 아래 아빠 확인 버튼을 눌러주세요';
+          wrongBtn.textContent = '👨 아빠 확인: "아니야!" 통과 (클릭하면 보기 열림)';
+          wrongBtn.classList.remove("secondary");
+        } else {
+          panel.classList.add("unlocked");
+          banner.textContent = "✅ 보기가 열렸어요! 아래 3개 카드 중 맞는 것을 골라주세요";
+          wrongBtn.textContent = "🔄 다음 문제로 넘어가기";
+          wrongBtn.classList.add("secondary");
         }
 
-        if (state.mode === "wrong") {
-          if (!state.wrongUnlocked && state.settings.speechGate) {
-            btn.textContent = "👨 아빠 확인: 아니야! 통과";
-          } else {
-            btn.textContent = "👨 다음 문제";
-          }
+        // 모드 2 인라인 버튼
+        const mysteryBtn = document.getElementById("dadMysteryBtn");
+        if (state.mysteryOpened) {
+          mysteryBtn.textContent = "🎁 다음 비밀 상자 열기";
+          mysteryBtn.classList.add("secondary");
+        } else if (state.settings.turnMode && state.turn === "dad") {
+          mysteryBtn.textContent = "👨 아빠 차례: 상자 열기";
+          mysteryBtn.classList.remove("secondary");
         } else {
-          btn.textContent = state.mysteryOpened ? "👨 다음 상자" : "👨 열기 (이게 뭐예요?)";
+          mysteryBtn.textContent = '👨 아빠 확인: "이게 뭐예요?" 통과 (상자 열기)';
+          mysteryBtn.classList.remove("secondary");
         }
       }
 
-      function handleDadAction() {
-        // 1) 아빠 차례일 때 실행
+      function handleDadWrongAction() {
         if (state.settings.turnMode && state.turn === "dad") {
-          if (state.mode === "wrong") {
-            if (!state.wrongSolved) {
-              state.wrongUnlocked = true;
-              completeWrongRound();
-            }
-          } else {
-            if (!state.mysteryOpened) {
-              openMysteryBox();
-            } else {
-              nextMysteryBox(true);
-            }
+          if (!state.wrongSolved) {
+            state.wrongUnlocked = true;
+            completeWrongRound();
           }
           return;
         }
 
-        // 2) 향기 차례(또는 1인 모드)일 때 아빠 통과 버튼
-        if (state.mode === "wrong") {
-          if (!state.wrongUnlocked && state.settings.speechGate) {
-            state.wrongUnlocked = true;
-            playSfx("pop");
-            renderWrongView();
-            updateDadButton();
-            speak("와, 아니야! 잘 말했어! 맞는 카드를 골라볼까?");
-            showToast("✅ 발화 통과! 카드를 고르세요");
-          } else {
-            generateWrongRound();
-          }
+        if (!state.wrongUnlocked && state.settings.speechGate) {
+          state.wrongUnlocked = true;
+          playSfx("pop");
+          renderWrongView();
+          speak("와, 아니야! 잘 말했어! 아래에서 맞는 카드를 골라볼까?");
+          showToast("✅ 보기가 열렸어요! 카드를 골라주세요");
         } else {
-          if (!state.mysteryOpened) {
-            openMysteryBox();
-          } else {
-            nextMysteryBox(true);
-          }
+          playSfx("pop");
+          generateWrongRound();
+        }
+      }
+
+      function handleDadMysteryAction() {
+        if (!state.mysteryOpened) {
+          openMysteryBox();
+        } else {
+          playSfx("pop");
+          nextMysteryBox(true);
         }
       }
 
@@ -1801,7 +1850,7 @@
         state.customItems.forEach((item, idx) => {
           const chip = document.createElement("span");
           chip.className = "custom-chip";
-          chip.innerHTML = `${item.emoji} ${item.name} <button data-idx="${idx}">✕</button>`;
+          chip.innerHTML = `${item.emoji} ${item.name} <button type="button" data-idx="${idx}">✕</button>`;
           chip.querySelector("button").addEventListener("click", () => {
             state.customItems.splice(idx, 1);
             saveCustomItems();
@@ -1822,6 +1871,21 @@
           }, { once: true, passive: true });
         });
 
+        // 상단 ❓ 힌트 버튼
+        document.getElementById("helpBtn").addEventListener("click", () => {
+          playSfx("pop");
+          if (state.mode === "wrong" && state.wrongRound) {
+            const label = state.wrongRound.correctItem.label;
+            speak(`어? 이거 ${label} 맞지? 히히! 틀렸으면 '아니야!'라고 말해줘!`);
+            const wrongCell = document.querySelector("#wrongGrid .is-wrong");
+            triggerShake(wrongCell);
+          } else if (state.mode === "mystery") {
+            const box = document.getElementById("mysteryBox");
+            triggerShake(box);
+            speak("궁금하면 '이게 뭐예요?'라고 물어봐요!");
+          }
+        });
+
         // 모드 탭 전환
         document.getElementById("tabWrong").addEventListener("click", () => {
           state.mode = "wrong";
@@ -1830,7 +1894,7 @@
           document.getElementById("viewWrong").classList.remove("hidden");
           document.getElementById("viewMystery").classList.add("hidden");
           renderTurnBanner();
-          updateDadButton();
+          updateDadButtons();
           if (!state.wrongRound) generateWrongRound();
         });
 
@@ -1841,7 +1905,7 @@
           document.getElementById("viewMystery").classList.remove("hidden");
           document.getElementById("viewWrong").classList.add("hidden");
           renderTurnBanner();
-          updateDadButton();
+          updateDadButtons();
           if (!state.mysteryCurrent) nextMysteryBox(true);
         });
 
@@ -1861,6 +1925,9 @@
           if (state.wrongRound) speak(state.wrongRound.teaseText);
         });
 
+        // 모드 1 아빠 확인 버튼
+        document.getElementById("dadWrongBtn").addEventListener("click", handleDadWrongAction);
+
         // 모드 2 카테고리 선택
         document.querySelectorAll("#mysteryCategoryPills .pill-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -1872,7 +1939,7 @@
           });
         });
 
-        // 모드 2 상자 직접 터치 (잠김 반응)
+        // 모드 2 상자 직접 터치 (❓ 비밀 상자)
         document.getElementById("mysteryBoxWrapper").addEventListener("click", () => {
           const box = document.getElementById("mysteryBox");
           if (state.mysteryOpened) {
@@ -1888,7 +1955,8 @@
 
           playSfx("boing");
           triggerShake(box);
-          speak("비밀 상자야! 궁금하면 물어봐~");
+          speak("궁금하면 '이게 뭐예요?'라고 물어봐요!");
+          showToast('🗣️ "이게 뭐예요?"라고 물어보세요!');
         });
 
         // 모드 2 힌트 듣기
@@ -1896,16 +1964,22 @@
           if (state.mysteryOpened && state.mysteryCurrent) {
             speak(`이건 ${state.mysteryCurrent.name}이에요!`);
           } else {
-            speak("비밀 상자야! 이게 뭐예요 하고 물어봐~");
+            speak("궁금하면 '이게 뭐예요?'라고 물어봐요!");
           }
         });
 
-        // 하단 아빠 버튼 & 스페이스바 단축키
-        document.getElementById("dadActionBtn").addEventListener("click", handleDadAction);
+        // 모드 2 아빠 확인 버튼
+        document.getElementById("dadMysteryBtn").addEventListener("click", handleDadMysteryAction);
+
+        // 스페이스바 단축키 (아빠 통과)
         window.addEventListener("keydown", (e) => {
           if (e.code === "Space" && !document.getElementById("settingsModal").classList.contains("open")) {
             e.preventDefault();
-            handleDadAction();
+            if (state.mode === "wrong") {
+              handleDadWrongAction();
+            } else {
+              handleDadMysteryAction();
+            }
           }
         });
 
@@ -1935,7 +2009,7 @@
           if (state.settings.turnMode) state.turn = "child";
           saveSettings();
           renderTurnBanner();
-          updateDadButton();
+          updateDadButtons();
         });
 
         document.getElementById("optSpeechGate").addEventListener("change", (e) => {
@@ -1943,7 +2017,7 @@
           state.wrongUnlocked = !state.settings.speechGate;
           saveSettings();
           renderWrongView();
-          updateDadButton();
+          updateDadButtons();
         });
 
         document.getElementById("optTtsEnabled").addEventListener("change", (e) => {
